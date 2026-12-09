@@ -1,0 +1,17 @@
+# Personal data: never commit
+private/
+data/
+statements/
+*.xls
+*.xlsx
+*.pdf
+*.csv
+!tests/fixtures/*.csv
+
+# Build output
+dist/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

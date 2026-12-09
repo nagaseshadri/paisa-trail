@@ -1,0 +1,12 @@
+{
+  "name": "paisa-trail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paisa Trail dashboard assets: Indian bank statements to categorised spending (Claude skill)",
+  "files": ["assets/"],
+  "repository": {"type": "git", "url": "https://github.com/nagaseshadri/paisa-trail.git"},
+  "homepage": "https://nagarajanseshadri.com/paisa-trail",
+  "author": "Nagarajan Seshadri",
+  "license": "MIT",
+  "keywords": ["claude", "skill", "india", "bank-statement", "spending", "upi", "budget"]
+}
