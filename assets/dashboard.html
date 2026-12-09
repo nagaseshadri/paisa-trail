@@ -1,0 +1,203 @@
+<meta name='dash-one-writer'>
+<meta name='dash-form' content='dashboard'>
+<!--
+  Paisa Trail dashboard page, for Claude's Data (dashboard) artifact type.
+  Written to the artifact as files/index.html. Expects two datasets:
+    transactions  attached JSON file {"rows": [...]} from paisa.py (stored fields + payeeKey)
+    labels        saved rows at data/users/me/paisa/labels (the user's own category changes)
+  MIT licence. https://github.com/nagaseshadri/paisa-trail
+-->
+<style>
+.pt{display:flex;flex-direction:column;gap:var(--cds-gap-lg);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.pt h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.pt h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-sm)}
+.pt-sub{color:var(--color-fg-muted);margin:var(--cds-gap-xs) 0 0}
+.pt-cap{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pt-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end}
+.pt-ctl{display:flex;flex-direction:column;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pt-ctl input[type=date],.pt-ctl input[type=text],.pt-ctl input[type=search]{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background-color:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:6px 8px}
+.pt-check{flex-direction:row;align-items:center;gap:var(--cds-gap-xs);font-size:var(--cds-font-size-body);color:var(--color-fg)}
+.pt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--cds-gap-md)}
+.pt-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.pt-val{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin:var(--cds-gap-xs) 0}
+.pt-bad{color:var(--color-bad)}
+.pt-good{color:var(--color-ok)}
+.pt-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-md)}
+.pt-chart{position:relative;min-height:240px}
+.pt-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);white-space:nowrap;z-index:2}
+.pt-legend{list-style:none;margin:var(--cds-gap-sm) 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption)}
+.pt-legend li{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.pt-sw{width:10px;height:10px;border-radius:2px}
+.pt-scroll{overflow-x:auto}
+.pt-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--cds-font-size-body)}
+.pt-table th,.pt-table td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:left;vertical-align:middle}
+.pt-table th{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.pt-num{text-align:right!important;white-space:nowrap}
+.pt-click{cursor:pointer}
+.pt-sel td{background:var(--color-bg)}
+.pt-bars{display:flex;flex-direction:column;gap:2px;min-width:80px}
+.pt-bar{height:6px;border-radius:3px}
+.pt-tag{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.pt-new{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end;padding:var(--cds-pad-md);border:1px dashed var(--color-border-line);border-radius:var(--cds-radius);margin:var(--cds-gap-sm) 0}
+.pt-btn{font:inherit;padding:6px 12px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background-color:var(--color-fg);color:var(--color-bg);cursor:pointer}
+.pt-btn2{background-color:transparent;color:var(--color-fg)}
+.pt-catsel{max-width:220px}
+.pt-cr{color:var(--color-ok)}
+</style>
+<div class='pt'>
+<header id='top'>
+<h1>Paisa Trail</h1>
+<p class='pt-sub dash-skeleton' data-draw='summary' data-source='transactions labels'>—</p>
+<p class='pt-cap dash-skeleton' data-draw='coverage' data-source='transactions'>—</p>
+</header>
+<section class='pt-controls' id='controls'>
+<label class='pt-ctl'>Period<select class='dash-select' id='pt-ptype' aria-label='Period'><option value='week'>Week</option><option value='month'>Month</option><option value='quarter'>Quarter (FY)</option><option value='fy' selected>Financial year</option><option value='all'>Everything</option><option value='custom'>Custom dates</option></select></label>
+<label class='pt-ctl' id='pt-anchor-wrap'>Which<select class='dash-select' data-draw='anchor' aria-label='Which period' data-source='transactions'></select></label>
+<label class='pt-ctl pt-custom' hidden>From<input type='date' id='pt-from'></label>
+<label class='pt-ctl pt-custom' hidden>To<input type='date' id='pt-to'></label>
+<label class='pt-ctl'>Compare with<select class='dash-select' id='pt-cmp' aria-label='Compare with'><option value='prev' selected>Previous period</option><option value='yoy'>Same period last year</option><option value='none'>Nothing</option><option value='custom'>Custom dates</option></select></label>
+<label class='pt-ctl pt-ccustom' hidden>From<input type='date' id='pt-cfrom'></label>
+<label class='pt-ctl pt-ccustom' hidden>To<input type='date' id='pt-cto'></label>
+<label class='pt-ctl'>Account<select class='dash-select' data-draw='accounts' aria-label='Account' data-source='transactions'></select></label>
+<label class='pt-ctl pt-check'><input type='checkbox' id='pt-emi' checked> Include EMI and insurance in spending</label>
+</section>
+<p class='pt-cap' data-draw='range'>—</p>
+<section class='pt-tiles' id='kpis'>
+<div class='pt-card' id='kpi-spent'><div class='pt-cap'>Spent</div><div class='pt-val dash-skeleton' data-draw='k-spent' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-spent-chg'>—</div></div>
+<div class='pt-card' id='kpi-cmp'><div class='pt-cap'>Spent in compared period</div><div class='pt-val dash-skeleton' data-draw='k-cmp' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-cmp-label'>—</div></div>
+<div class='pt-card' id='kpi-in'><div class='pt-cap'>Money in</div><div class='pt-val dash-skeleton' data-draw='k-in' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-in-chg'>—</div></div>
+<div class='pt-card' id='kpi-inv'><div class='pt-cap'>Invested</div><div class='pt-val dash-skeleton' data-draw='k-inv' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-inv-chg'>—</div></div>
+<div class='pt-card' id='kpi-fixed'><div class='pt-cap'>EMI and insurance</div><div class='pt-val dash-skeleton' data-draw='k-fixed' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-fixed-note'>—</div></div>
+</section>
+<section class='pt-grid2'>
+<div class='pt-card' id='by-category'><h2>Where the money went</h2><div class='pt-chart dash-skeleton' data-draw='donut' data-source='transactions labels'></div></div>
+<div class='pt-card' id='by-month'><h2>Spending by month</h2><p class='pt-cap'>Darker bars are in the selected period.</p><div class='pt-chart dash-skeleton' data-draw='months' data-source='transactions labels'></div></div>
+</section>
+<section class='pt-card' id='ranked'>
+<h2>Categories, highest first</h2>
+<p class='pt-cap'>Top bar is this period, lower bar the compared one. Click a category to list its transactions below.</p>
+<div class='pt-scroll'><table class='pt-table' data-source='transactions labels'><thead><tr><th>Category</th><th></th><th class='pt-num'>This period</th><th class='pt-num'>Compared</th><th class='pt-num'>Change</th></tr></thead><tbody data-draw='ranked'></tbody></table></div>
+</section>
+<section class='pt-card' id='txns'>
+<h2>Transactions</h2>
+<p class='pt-cap'>Pick a category in the last column to change it. Totals above update straight away. Your changes are saved for you only.</p>
+<div class='pt-controls'>
+<label class='pt-ctl'>Show<select class='dash-select' data-draw='txnfilter' aria-label='Which transactions' data-source='transactions labels'></select></label>
+<label class='pt-ctl'>Search payee<input type='search' id='pt-q' placeholder='e.g. Swiggy'></label>
+<label class='pt-ctl pt-check'><input type='checkbox' id='pt-scope' checked> Apply my change to every payment to the same payee</label>
+</div>
+<div class='pt-new' id='pt-new' hidden>
+<label class='pt-ctl'>New category<input type='text' id='pt-newname' maxlength='40' placeholder='e.g. Music class'></label>
+<label class='pt-ctl'>Counts as<select class='dash-select' id='pt-newkind' aria-label='Counts as'><option value='spend'>Spending</option><option value='people'>Payments to people</option><option value='fixed'>Fixed (EMI, insurance)</option><option value='invested'>Invested</option><option value='income'>Money in</option><option value='not_counted'>Not counted (own or family transfers)</option></select></label>
+<button type='button' class='pt-btn' id='pt-newsave'>Save</button>
+<button type='button' class='pt-btn pt-btn2' id='pt-newcancel'>Cancel</button>
+<p class='pt-cap' data-draw='newfor'>—</p>
+</div>
+<p class='pt-bad' id='pt-unsaved' hidden>That change wasn’t saved. Try again.</p>
+<p class='pt-cap' data-draw='txn-count'>—</p>
+<div class='pt-scroll'><table class='pt-table' data-source='transactions labels'><thead><tr><th>Date</th><th>Payee</th><th>Account</th><th class='pt-num'>Amount</th><th>Category</th></tr></thead><tbody data-draw='txns'></tbody></table></div>
+</section>
+<details class='pt-card' id='notes'><summary>How the numbers are counted</summary>
+<p class='pt-cap'>Spent is spending plus payments to people, plus EMI and insurance when the box is ticked. Money in is income only: work, rent, interest, dividends, refunds. Transfers between your own accounts, family transfers, investment redemptions and FD maturities are not counted anywhere. Invested is money put into SIPs, stocks, IPOs, mutual funds, P2P, NPS and similar. Quarters follow the Indian financial year (Q1 is April to June). A period only shows what the loaded statements cover, so check the coverage line at the top.</p>
+</details>
+</div>
+<script>
+(function(){
+const S=window.PT=window.PT||{ptype:'fy',anchor:'',from:'',to:'',cmp:'prev',cfrom:'',cto:'',acct:'',emi:true,cat:'__needs',q:'',pending:null};
+const NF=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const fmt=v=>(v<0?'−₹':'₹')+NF.format(Math.abs(Math.round(v)));
+const short=v=>{const a=Math.abs(v),s=v<0?'−':'';if(a>=1e7)return s+'₹'+(a/1e7).toFixed(2)+' Cr';if(a>=1e5)return s+'₹'+(a/1e5).toFixed(2)+' L';if(a>=1e3)return s+'₹'+(a/1e3).toFixed(1)+'k';return s+'₹'+Math.round(a);};
+const D=s=>new Date(s+'T00:00:00Z');
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d);};
+const fdate=d3.utcFormat('%-d %b %Y'),fmon=d3.utcFormat('%b %Y'),fm=d3.utcFormat('%b'),fmy=d3.utcFormat('%b %y');
+const fyOf=s=>{const y=+s.slice(0,4),m=+s.slice(5,7);return m>=4?y:y-1;};
+const yy=n=>String(n%100).padStart(2,'0');
+const BANK={kotak:'Kotak',axis:'Axis',icici:'ICICI',hdfc:'HDFC',sbi:'SBI'};
+const acctName=r=>(BANK[r.bank]||r.bank)+' ••'+r.account;
+const NEEDS=new Set(['Other spending','Small payments to people','Other money received']);
+const sgn=r=>r.type==='DEBIT'?1:-1;
+const inAcct=r=>!S.acct||(r.bank+'-'+r.account)===S.acct;
+const isSpend=r=>r.kind==='spend'||r.kind==='people'||(S.emi&&r.kind==='fixed');
+function periodFor(type,s){
+const y=+s.slice(0,4),m=+s.slice(5,7);
+if(type==='month'){const from=s.slice(0,7)+'-01';return {key:from,label:fmon(D(from)),from,to:iso(new Date(Date.UTC(y,m,0)))};}
+if(type==='quarter'){const fy=fyOf(s);const qi=Math.floor(((m+8)%12)/3);const sm=(3+qi*3)%12;const sy=fy+(sm<3?1:0);const from=iso(new Date(Date.UTC(sy,sm,1)));const to=iso(new Date(Date.UTC(sy,sm+3,0)));return {key:from,label:'Q'+(qi+1)+' FY'+yy(fy)+'-'+yy(fy+1)+' ('+fm(D(from))+'–'+fmon(D(to))+')',from,to};}
+if(type==='fy'){const fy=fyOf(s);return {key:String(fy),label:'FY '+fy+'-'+yy(fy+1)+' (Apr '+fy+' – Mar '+(fy+1)+')',from:fy+'-04-01',to:(fy+1)+'-03-31'};}
+const d=D(s);const dow=(d.getUTCDay()+6)%7;const from=addDays(s,-dow);return {key:from,label:'Week of '+fdate(D(from)),from,to:addDays(from,6)};
+}
+function periodsOf(type,R){const m=new Map();for(const r of R){const p=periodFor(type,r.date);if(!m.has(p.key))m.set(p.key,p);}return [...m.values()].sort((a,b)=>b.from.localeCompare(a.from));}
+function commonEnd(R){if(S._ceR===R)return S._ce;const m=new Map();for(const r of R){const k=r.bank+'-'+r.account;if(!m.has(k)||r.date>m.get(k))m.set(k,r.date);}S._ceR=R;S._ce=[...m.values()].sort()[0];return S._ce;}
+function shiftYear(s){let md=s.slice(4);if(md==='-02-29')md='-02-28';return (+s.slice(0,4)-1)+md;}
+function rows(){
+const g=dash.data('transactions');if(g.status!=='ok')return null;
+const o=dash.data('labels');const L=o.status==='ok'&&Array.isArray(o.data)?o.data:[];
+if(S._raw===g.data&&S._ov===L&&S._rows)return S._rows;
+const ov=new Map();for(const d of L)if(d&&d.id)ov.set(d.id,d);
+const out=g.data.map(r=>{const tid='t-'+r.txnId,pid='p-'+r.payeeKey;let l=ov.get(tid),id=tid;if(!l){l=ov.get(pid);id=pid;}if(l&&l.category&&(!l.dir||l.dir===r.type))return Object.assign({},r,{category:String(l.category),kind:String(l.kind||'spend'),source:'you',ovId:id});return r;});
+S._raw=g.data;S._ov=L;S._rows=out;S._ctx=null;return out;}
+function ranges(R){
+const ds=R.map(r=>r.date).sort();const min=ds[0],max=ds[ds.length-1];let cur;
+if(S.ptype==='all')cur={from:min,to:max,label:'everything loaded'};
+else if(S.ptype==='custom')cur={from:S.from||min,to:S.to||max};
+else{const L=periodsOf(S.ptype,R);cur=L.find(p=>p.key===S.anchor)||L.find(p=>p.from<=commonEnd(R))||L[0];}
+if(!cur.label)cur.label=fdate(D(cur.from))+' – '+fdate(D(cur.to));
+let cmp=null;
+if(S.cmp==='prev'&&S.ptype!=='all'){if(S.ptype!=='custom')cmp=periodFor(S.ptype,addDays(cur.from,-1));else{const n=Math.round((D(cur.to)-D(cur.from))/864e5);const to=addDays(cur.from,-1);cmp={from:addDays(to,-n),to};}}
+else if(S.cmp==='yoy'&&S.ptype!=='all')cmp={from:shiftYear(cur.from),to:shiftYear(cur.to)};
+else if(S.cmp==='custom'&&S.cfrom&&S.cto)cmp={from:S.cfrom,to:S.cto};
+if(cmp&&!cmp.label)cmp.label=fdate(D(cmp.from))+' – '+fdate(D(cmp.to));
+return {cur,cmp,min,max};}
+function agg(R,rg){if(!rg)return null;const o={spent:0,inn:0,inv:0,fixed:0,cats:new Map(),has:false};
+for(const r of R){if(r.date<rg.from||r.date>rg.to||!inAcct(r))continue;o.has=true;const a=+r.amount,s=sgn(r);
+if(r.kind==='income'&&r.type==='CREDIT')o.inn+=a;if(r.kind==='invested')o.inv+=s*a;if(r.kind==='fixed')o.fixed+=s*a;
+if(isSpend(r)){o.spent+=s*a;o.cats.set(r.category,(o.cats.get(r.category)||0)+s*a);}}
+return o;}
+const skey=()=>[S.ptype,S.anchor,S.from,S.to,S.cmp,S.cfrom,S.cto,S.acct,S.emi].join('|');
+function ctx(){const R=rows();if(!R||!R.length)return null;const k=skey();if(S._ctx&&S._ctxKey===k&&S._ctxRows===R)return S._ctx;const rg=ranges(R);const c=Object.assign({R},rg,{A:agg(R,rg.cur),B:agg(R,rg.cmp)});S._ctx=c;S._ctxKey=k;S._ctxRows=R;return c;}
+function kindOf(R){const m=new Map();for(const r of R)if(!m.has(r.category))m.set(r.category,r.kind);return m;}
+const NAMES=['summary','coverage','anchor','accounts','range','k-spent','k-spent-chg','k-cmp','k-cmp-label','k-in','k-in-chg','k-inv','k-inv-chg','k-fixed','k-fixed-note','donut','months','ranked','txnfilter','txn-count','txns','newfor'];
+function redraw(){S._ctx=null;for(const n of NAMES)dash.draw(n);}
+function draw(name,fn){dash.draw(name,el=>{const st=dash.data('transactions').status;if(st==='loading')return;el.classList.remove('dash-skeleton');const c=ctx();if(!c){if(el.tagName==='TBODY'||el.tagName==='SELECT')el.replaceChildren();else el.textContent=st==='error'?'Couldn’t load the transactions.':'—';return;}fn(el,c);});}
+function chg(el,a,b,goodUp,has){el.replaceChildren();if(b==null||!has){el.textContent='No comparison';return;}if(!b){el.textContent='Nothing in compared period';return;}const p=(a-b)/Math.abs(b);const sp=document.createElement('span');const up=p>=0;sp.textContent=(up?'▲ ':'▼ ')+Math.abs(p*100).toFixed(0)+'%';sp.className=(up===goodUp)?'pt-good':'pt-bad';el.append(sp,document.createTextNode(' vs '+short(b)));}
+draw('summary',(el,c)=>{const A=c.A;if(!A.has){el.textContent='No transactions loaded for '+c.cur.label+'.';return;}const top=[...A.cats].sort((a,b)=>b[1]-a[1])[0];let t='In '+c.cur.label+' you spent '+short(A.spent);if(c.B&&c.B.has&&c.B.spent){const p=(A.spent-c.B.spent)/c.B.spent;t+=', '+Math.abs(p*100).toFixed(0)+'% '+(p>=0?'more':'less')+' than the compared period';}t+='.';if(top)t+=' The biggest category was '+top[0]+' at '+short(top[1])+'.';el.textContent=t;});
+draw('coverage',(el,c)=>{const m=new Map();for(const r of c.R){const k=acctName(r);const v=m.get(k)||[r.date,r.date];if(r.date<v[0])v[0]=r.date;if(r.date>v[1])v[1]=r.date;m.set(k,v);}el.textContent='Statements loaded: '+[...m].map(([k,v])=>k+' '+fdate(D(v[0]))+' – '+fdate(D(v[1]))).join(' · ');});
+draw('anchor',(el,c)=>{const L=(S.ptype==='all'||S.ptype==='custom')?[]:periodsOf(S.ptype,c.R);el.replaceChildren(...L.map(p=>new Option(p.label,p.key)));el.value=c.cur.key||'';el.onchange=()=>{S.anchor=el.value;redraw();};});
+draw('accounts',(el,c)=>{const m=new Map();for(const r of c.R)m.set(r.bank+'-'+r.account,acctName(r));el.replaceChildren(new Option('All accounts',''),...[...m].map(([k,v])=>new Option(v,k)));el.value=S.acct;el.onchange=()=>{S.acct=el.value;redraw();};});
+draw('range',(el,c)=>{el.textContent='Showing '+c.cur.label+(c.cmp?' · compared with '+c.cmp.label:'');});
+draw('k-spent',(el,c)=>{el.textContent=short(c.A.spent);});
+draw('k-spent-chg',(el,c)=>chg(el,c.A.spent,c.B&&c.B.spent,false,c.B&&c.B.has));
+draw('k-cmp',(el,c)=>{el.textContent=c.B&&c.B.has?short(c.B.spent):'—';});
+draw('k-cmp-label',(el,c)=>{el.textContent=c.cmp?(c.B.has?c.cmp.label:c.cmp.label+': no statements loaded'):'No comparison chosen';});
+draw('k-in',(el,c)=>{el.textContent=short(c.A.inn);});
+draw('k-in-chg',(el,c)=>chg(el,c.A.inn,c.B&&c.B.inn,true,c.B&&c.B.has));
+draw('k-inv',(el,c)=>{el.textContent=short(c.A.inv);});
+draw('k-inv-chg',(el,c)=>chg(el,c.A.inv,c.B&&c.B.inv,true,c.B&&c.B.has));
+draw('k-fixed',(el,c)=>{el.textContent=short(c.A.fixed);});
+draw('k-fixed-note',(el,c)=>{el.textContent=S.emi?'Included in spent':'Not included in spent';});
+function tip(box){const t=document.createElement('div');t.className='pt-tip';t.hidden=true;box.append(t);return {show(ev,txt){t.textContent=txt;t.hidden=false;const b=box.getBoundingClientRect();let x=ev.clientX-b.left+12,y=ev.clientY-b.top+12;if(x+t.offsetWidth>b.width)x=Math.max(0,b.width-t.offsetWidth);t.style.left=x+'px';t.style.top=y+'px';},hide(){t.hidden=true;}};}
+const color=i=>dash.colors[i%dash.colors.length];
+draw('donut',(el,c)=>{el.replaceChildren();const cats=[...c.A.cats].filter(d=>d[1]>0).sort((a,b)=>b[1]-a[1]);if(!cats.length){el.textContent='No spending in this period.';return;}let data=cats.slice(0,8);const rest=cats.slice(8).reduce((s,d)=>s+d[1],0);if(rest>0)data.push(['Everything else',rest]);const tot=d3.sum(data,d=>d[1]);const W=Math.min(el.clientWidth||300,280),R=W/2;const svg=d3.select(el).append('svg').attr('width',W).attr('height',W).attr('role','img').attr('aria-label','Spending by category').style('display','block').style('margin','0 auto');const g=svg.append('g').attr('transform','translate('+R+','+R+')');const arc=d3.arc().innerRadius(R*0.58).outerRadius(R-2);const T=tip(el);g.selectAll('path').data(d3.pie().sort(null).value(d=>d[1])(data)).join('path').attr('d',arc).style('fill',(d,i)=>color(i)).style('stroke','var(--color-panel)').style('stroke-width','1px').on('pointermove',(ev,d)=>T.show(ev,d.data[0]+': '+fmt(d.data[1])+' ('+(d.data[1]/tot*100).toFixed(1)+'%)')).on('pointerleave',()=>T.hide());g.append('text').attr('text-anchor','middle').attr('dy','0.35em').style('font-family','var(--font-anthropic-serif)').style('font-size','var(--cds-font-size-heading)').style('fill','var(--color-fg)').text(short(tot));const ul=document.createElement('ul');ul.className='pt-legend';data.forEach((d,i)=>{const li=document.createElement('li');const sw=document.createElement('span');sw.className='pt-sw';sw.style.background=color(i);const n=document.createElement('span');n.textContent=d[0];const v=document.createElement('span');v.textContent=fmt(d[1]);v.className='pt-num';const p=document.createElement('span');p.textContent=(d[1]/tot*100).toFixed(1)+'%';p.className='pt-num pt-cap';li.append(sw,n,v,p);ul.append(li);});el.append(ul);});
+draw('months',(el,c)=>{el.replaceChildren();const m=new Map();for(const r of c.R){if(!inAcct(r)||!isSpend(r))continue;const k=r.date.slice(0,7);m.set(k,(m.get(k)||0)+sgn(r)*r.amount);}const data=[...m].sort((a,b)=>a[0].localeCompare(b[0]));if(!data.length){el.textContent='No spending loaded.';return;}const W=el.clientWidth||600,H=240,ml=52,mb=24,mt=8,mr=8;const x=d3.scaleBand().domain(data.map(d=>d[0])).range([ml,W-mr]).padding(0.2);const y=d3.scaleLinear().domain([0,d3.max(data,d=>d[1])||1]).nice().range([H-mb,mt]);const svg=d3.select(el).append('svg').attr('width',W).attr('height',H).attr('role','img').attr('aria-label','Spending by month');svg.append('g').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(4).tickFormat(v=>short(v))).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('line').style('stroke','var(--cds-chart-grid)')).call(g=>g.selectAll('text').style('fill','var(--cds-text-secondary)').style('font-size','var(--cds-font-size-caption)'));const every=Math.max(1,Math.ceil(data.length/Math.max(1,(W-ml)/48)));svg.append('g').attr('transform','translate(0,'+(H-mb)+')').call(d3.axisBottom(x).tickValues(x.domain().filter((d,i)=>i%every===0)).tickFormat(k=>fmy(D(k+'-01')))).call(g=>g.selectAll('line,path').style('stroke','var(--cds-chart-axis)')).call(g=>g.selectAll('text').style('fill','var(--cds-text-secondary)').style('font-size','var(--cds-font-size-caption)'));const T=tip(el);const inCur=k=>(k+'-31')>=c.cur.from&&(k+'-01')<=c.cur.to;svg.append('g').selectAll('rect').data(data).join('rect').attr('x',d=>x(d[0])).attr('width',x.bandwidth()).attr('y',d=>y(Math.max(0,d[1]))).attr('height',d=>Math.abs(y(0)-y(d[1]))).style('fill',d=>inCur(d[0])?color(0):'var(--cds-chart-muted)').on('pointermove',(ev,d)=>T.show(ev,fmon(D(d[0]+'-01'))+': '+fmt(d[1]))).on('pointerleave',()=>T.hide());});
+draw('ranked',(el,c)=>{el.replaceChildren();const B=c.B&&c.B.has?c.B.cats:new Map();const names=new Set([...c.A.cats.keys(),...B.keys()]);const list=[...names].map(n=>[n,c.A.cats.get(n)||0,B.get(n)||0]).filter(d=>d[1]||d[2]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);if(!list.length){const tr=el.insertRow();const td=tr.insertCell();td.colSpan=5;td.textContent='No spending in this period.';return;}const mx=d3.max(list,d=>Math.max(d[1],d[2]))||1;for(const [n,a,b] of list){const tr=el.insertRow();tr.className='pt-click'+(S.cat===n?' pt-sel':'');tr.dataset.key=n;tr.tabIndex=0;tr.onclick=()=>{S.cat=n;['ranked','txnfilter','txn-count','txns'].forEach(k=>dash.draw(k));document.querySelectorAll('#txns').forEach(s=>s.scrollIntoView({behavior:'smooth',block:'start'}));};const c1=tr.insertCell();c1.textContent=n;const c2=tr.insertCell();const bars=document.createElement('div');bars.className='pt-bars';const b1=document.createElement('div');b1.className='pt-bar';b1.style.width=Math.max(0,a/mx*100)+'%';b1.style.background=color(0);const b2=document.createElement('div');b2.className='pt-bar';b2.style.width=Math.max(0,b/mx*100)+'%';b2.style.background='var(--cds-chart-muted)';bars.append(b1,b2);c2.append(bars);const c3=tr.insertCell();c3.className='pt-num';c3.textContent=fmt(a);const c4=tr.insertCell();c4.className='pt-num';c4.textContent=c.B&&c.B.has?fmt(b):'—';const c5=tr.insertCell();c5.className='pt-num';if(c.B&&c.B.has&&b>0){const p=(a-b)/b;c5.textContent=(p>=0?'▲ ':'▼ ')+Math.abs(p*100).toFixed(0)+'%';c5.classList.add(p>=0?'pt-bad':'pt-good');}else c5.textContent=c.B&&c.B.has&&a>0?'new':'—';}});
+function txnList(c){const q=S.q.trim().toLowerCase();let L=c.R.filter(r=>r.date>=c.cur.from&&r.date<=c.cur.to&&inAcct(r));if(S.cat==='__needs')L=L.filter(r=>NEEDS.has(r.category));else if(S.cat!=='__all')L=L.filter(r=>r.category===S.cat);if(q)L=L.filter(r=>String(r.payee).toLowerCase().includes(q));return L.sort(S.cat==='__needs'?(a,b)=>b.amount-a.amount:(a,b)=>b.date.localeCompare(a.date)||b.amount-a.amount);}
+draw('txnfilter',(el,c)=>{const cats=[...new Set(c.R.map(r=>r.category))].sort();const opts=[new Option('Needs a category (Other, Small payments)','__needs'),new Option('All transactions','__all'),...cats.map(n=>new Option(n,n))];el.replaceChildren(...opts);if(![...el.options].some(o=>o.value===S.cat))S.cat='__needs';el.value=S.cat;el.onchange=()=>{S.cat=el.value;['ranked','txn-count','txns'].forEach(k=>dash.draw(k));};});
+draw('txn-count',(el,c)=>{const n=txnList(c).length;el.textContent=n+' transaction'+(n===1?'':'s')+' in '+c.cur.label+(n>300?' · showing the first 300':'');});
+async function save(r,category,kind,undo){const scope=document.querySelector('#pt-scope');const all=!scope||scope.checked;let ok=true;try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const base='data/users/'+(await user.id())+'/paisa/labels/';if(undo){await db.doc(base+r.ovId).delete();}else{const id=all?'p-'+r.payeeKey:'t-'+r.txnId;await db.doc(base+id).set({category,kind,dir:r.type,scope:all?'payee':'txn',payee:String(r.payee),txnId:r.txnId,payeeKey:r.payeeKey,at:new Date().toISOString()});}}catch(e){ok=false;}document.querySelectorAll('#pt-unsaved').forEach(p=>{p.hidden=ok;});}
+draw('txns',(el,c)=>{el.replaceChildren();const L=txnList(c).slice(0,300);const K=kindOf(c.R);const cats=[...K.keys()].sort();if(!L.length){const tr=el.insertRow();const td=tr.insertCell();td.colSpan=5;td.textContent=S.cat==='__needs'?'Nothing left to categorise in this period.':'No transactions match.';return;}for(const r of L){const tr=el.insertRow();tr.dataset.key=r.txnId;const c1=tr.insertCell();c1.textContent=fdate(D(r.date));c1.className='pt-num';const c2=tr.insertCell();c2.textContent=r.payee;if(r.source==='you'){const t=document.createElement('div');t.className='pt-tag';t.textContent='changed by you';c2.append(t);}const c3=tr.insertCell();c3.textContent=acctName(r);c3.className='pt-cap';const c4=tr.insertCell();c4.className='pt-num'+(r.type==='CREDIT'?' pt-cr':'');c4.textContent=(r.type==='CREDIT'?'+':'')+fmt(r.amount);const c5=tr.insertCell();const sel=document.createElement('select');sel.className='dash-select pt-catsel';sel.setAttribute('aria-label','Category for '+r.payee);const opts=cats.map(n=>new Option(n,n));opts.push(new Option('＋ New category…','__new'));if(r.source==='you')opts.push(new Option('↺ Back to automatic','__undo'));sel.append(...opts);sel.value=r.category;sel.onchange=()=>{const v=sel.value;if(v==='__new'){S.pending=r;document.querySelectorAll('#pt-new').forEach(n=>{n.hidden=false;});dash.draw('newfor');document.querySelectorAll('#pt-newname').forEach(i=>i.focus());sel.value=r.category;return;}if(v==='__undo'){save(r,null,null,true);return;}save(r,v,K.get(v)||'spend',false);};c5.append(sel);}});
+draw('newfor',(el)=>{const r=S.pending;el.textContent=r?'For '+r.payee+', '+fmt(r.amount)+' on '+fdate(D(r.date)):'';});
+const on=(sel,ev,fn)=>document.querySelectorAll(sel).forEach(n=>n.addEventListener(ev,fn));
+const show=(sel,v)=>document.querySelectorAll(sel).forEach(n=>{n.hidden=!v;});
+on('#pt-ptype','change',e=>{S.ptype=e.target.value;S.anchor='';show('#pt-anchor-wrap',S.ptype!=='all'&&S.ptype!=='custom');show('.pt-custom',S.ptype==='custom');redraw();});
+const dateOk=i=>i.value&&i.validity.valid&&i.value.slice(0,4)>'1999';
+on('#pt-from','change',e=>{if(dateOk(e.target)){S.from=e.target.value;redraw();}});
+on('#pt-to','change',e=>{if(dateOk(e.target)){S.to=e.target.value;redraw();}});
+on('#pt-cmp','change',e=>{S.cmp=e.target.value;show('.pt-ccustom',S.cmp==='custom');redraw();});
+on('#pt-cfrom','change',e=>{if(dateOk(e.target)){S.cfrom=e.target.value;redraw();}});
+on('#pt-cto','change',e=>{if(dateOk(e.target)){S.cto=e.target.value;redraw();}});
+on('#pt-emi','change',e=>{S.emi=e.target.checked;redraw();});
+on('#pt-q','input',e=>{S.q=e.target.value;dash.draw('txn-count');dash.draw('txns');});
+on('#pt-newcancel','click',()=>{S.pending=null;show('#pt-new',false);});
+on('#pt-newsave','click',()=>{const r=S.pending;let name='',kind='spend';document.querySelectorAll('#pt-newname').forEach(i=>{name=i.value.trim();});document.querySelectorAll('#pt-newkind').forEach(s=>{kind=s.value;});if(!r||!name)return;S.pending=null;show('#pt-new',false);document.querySelectorAll('#pt-newname').forEach(i=>{i.value='';});save(r,name.slice(0,40),kind,false);});
+})();
+</script>

@@ -22,6 +22,8 @@ def main():
         for f in sorted(SKILL.rglob("*")):
             if f.is_file() and not SKIP & set(f.parts):
                 z.write(f, Path("paisa-trail") / f.relative_to(SKILL))
+        # The dashboard page ships inside the skill, so Claude can build the dashboard offline.
+        z.write(ROOT / "assets" / "dashboard.html", Path("paisa-trail") / "assets" / "dashboard.html")
     print(f"Built {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
 
 
