@@ -2,12 +2,13 @@
 
 Order: the user's own labels first (their answers to "what is this payee?"),
 then the default rules in rules.json, then the fallback (UPI debits to unknown
-people -> "Small payments to people", other debits -> "Other spending",
+people under ₹2,000 -> "Small payments to people", other debits -> "Other spending",
 credits -> "Other money received").
 
 A label or rule is a dict:
     match     regex tested against the narration (case-insensitive)   or
-    payeeKey  the hashed payee key shown in the unknown-payee list
+    payeeKey  the hashed payee key shown in the unknown-payee list   or
+    txnId     one transaction (a change made for a single payment on the dashboard)
     category  category name
     kind      income | not_counted | fixed | invested | spend | people
     dir       optional, DEBIT or CREDIT
@@ -56,6 +57,8 @@ def _hits(rule, t, key):
         return False
     if "max" in rule and t["amount"] > rule["max"]:
         return False
+    if rule.get("txnId"):
+        return rule["txnId"] == t.get("txnId")
     if rule.get("payeeKey"):
         return rule["payeeKey"] == key
     return bool(rule.get("_rx") and rule["_rx"].search(t.get("narration", "")))
@@ -76,7 +79,9 @@ def categorise(txns, labels=None, rules_path=DEFAULT_RULES):
                 break
         else:
             if t["type"] == "DEBIT":
-                fb = fallback["DEBIT_UPI"] if t.get("mode") == "UPI" else fallback["DEBIT"]
+                small = fallback["DEBIT_UPI"]
+                is_small = t.get("mode") == "UPI" and t["amount"] < small.get("max", float("inf"))
+                fb = small if is_small else fallback["DEBIT"]
             else:
                 fb = fallback["CREDIT"]
             t["category"], t["kind"], t["source"] = fb["category"], fb["kind"], "fallback"

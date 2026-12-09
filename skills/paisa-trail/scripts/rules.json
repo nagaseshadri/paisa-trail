@@ -1,41 +1,259 @@
 {
-  "_about": "Default Paisa Trail rules for Indian bank narrations. Order matters: the first match wins. dir = DEBIT or CREDIT limits a rule to one direction. kind is one of income, not_counted, fixed, invested, spend, people. Personal payees never go here: they live in the user's own labels.",
-  "rules": [
-    {"match": "RECEIVED FROM OWN|OWN A/?C|SELF TRANSFER|TO SELF|BY SELF", "category": "Own-account transfer", "kind": "not_counted"},
-    {"match": "PAYROLL|SALARY|SAL CR|\\bSAL\\b", "category": "Work income", "kind": "income", "dir": "CREDIT"},
-    {"match": "INT\\.?\\s?PD|INT\\.?\\s?PAID|INTEREST CREDIT|CREDIT INTEREST|SB INT|INT\\.CR", "category": "Interest", "kind": "income", "dir": "CREDIT"},
-    {"match": "NACH-.*-CR-|DIVIDEND|\\bDIV\\b|ACH CR", "category": "Dividends", "kind": "income", "dir": "CREDIT"},
-    {"match": "^REV-|REVERSAL|REFUND|CASHBACK|CASH BACK|ORDERCANCEL|CASHFREE", "category": "Refunds & cashback", "kind": "income", "dir": "CREDIT"},
-    {"match": "INDSTOCKS|ZERODHA BROKING.*CR|GROWW.*CR", "category": "Broker payout", "kind": "not_counted", "dir": "CREDIT"},
-
-    {"match": "INS DEBIT|LOAN EMI|\\bEMI\\b|HOME LOAN|HOUSING FIN", "category": "Loan EMI", "kind": "fixed", "dir": "DEBIT"},
-    {"match": "KOTAK LIFE|LIC BILLDESK|LIC OF INDIA|LIFE INSURANCE|POLICYBAZAAR|HDFC LIFE|ICICI PRU|SBI LIFE|MAX LIFE|TATA AIA|BAJAJ ALLIANZ|STAR HEALTH|NIVA BUPA|CARE HEALTH|ACKO|DIGIT INSURANCE", "category": "Insurance premiums", "kind": "fixed", "dir": "DEBIT"},
-
-    {"match": "INDIAN CLEARING CORP|BSE STAR MF|MF UTILITIES|CAMS|KFIN|MUTUAL FUND", "category": "SIPs & mutual funds", "kind": "invested", "dir": "DEBIT"},
-    {"match": "RANG DE", "category": "P2P lending (Rang De)", "kind": "invested", "dir": "DEBIT"},
-    {"match": "NSE INDIA|NSE CLEARING|BSE LIMITED|ZERODHA|GROWW|UPSTOX|ANGEL ONE|ICICI SECURITIES", "category": "Stocks & IPOs", "kind": "invested", "dir": "DEBIT"},
-    {"match": "INDMONEY", "category": "INDmoney", "kind": "invested", "dir": "DEBIT"},
-    {"match": "PPF|NPS TRUST|SUKANYA", "category": "PPF / NPS / small savings", "kind": "invested", "dir": "DEBIT"},
-
-    {"match": "TANGEDCO|TNEB|BESCOM|MSEDCL|TATA POWER|ADANI ELEC|BSES|ELECTRICITY|KSEB|APSPDCL|TSSPDCL", "category": "Electricity", "kind": "spend", "dir": "DEBIT"},
-    {"match": "NETFLIX|OPENAI|SCRIBD|GOOGLE PLAY|GOOGLE INDIA D|CURSOR|SYNTEVO|GODADDY|HINDU GROU|JIO PLATFORMS|RELIANCE JIO|AIRTEL|VI PREPAID|VODAFONE|AUDIBLE|SPOTIFY|YOUTUBE|APPLE|HOTSTAR|JIOCINEMA|PRIME VIDEO|AMAZON PRIME|MICROSOFT|ADOBE|NOTION|GITHUB|ANTHROPIC|CLAUDE\\.AI", "category": "Subscriptions, apps & tools", "kind": "spend", "dir": "DEBIT"},
-    {"match": "SWIGGY INSTAMA|INSTAMART|ZEPTO|BLINKIT|BIGBASKET|DMART|AVENUE SUPER|RELIANCE RETAIL|RELIANCE FRESH|MORE RETAIL|SPENCER|NATURES BASKET|JIOMART|DUNZO|COUNTRY DELIGHT|MILKBASKET", "category": "Groceries & daily needs", "kind": "spend", "dir": "DEBIT"},
-    {"match": "SWIGGY|ZOMATO|EATCLUB|DOMINOS|MCDONALD|KFC|PIZZA HUT|STARBUCKS|CAFE|RESTAURANT|HOTEL|BAKERY|SWEETS", "category": "Food delivery & eating out", "kind": "spend", "dir": "DEBIT"},
-    {"match": "BHARAT PETROL|BPCL|HPCL|HINDUSTAN PETROL|INDIAN OIL|IOCL|SHELL|PETROL|FUELS|FASTAG|PARKING|TYRE|SERVICE CENTRE", "category": "Fuel & car", "kind": "spend", "dir": "DEBIT"},
-    {"match": "UBER|OLA|RAPIDO|IRCTC|REDBUS|MAKEMYTRIP|GOIBIBO|INDIGO|AIR INDIA|METRO RAIL|CMRL", "category": "Travel & commute", "kind": "spend", "dir": "DEBIT"},
-    {"match": "PVR|INOX|BIGTREE|BOOKMYSHOW|MAYAJAAL|DISTRICT", "category": "Movies & outings", "kind": "spend", "dir": "DEBIT"},
-    {"match": "AMAZON|FLIPKART|MYNTRA|AJIO|SNAPDEAL|NYKAA|MEESHO|TATA CLIQ|CROMA|RELIANCE DIGITAL|WESTSIDE|POTHYS|DECATHLON|IKEA|LIFESTYLE|PANTALOONS", "category": "Shopping", "kind": "spend", "dir": "DEBIT"},
-    {"match": "DIAGNOST|MEDICA|PHARM|APOLLO|HOSPITAL|CLINIC|NETMEDS|1MG|PHARMEASY|LAB", "category": "Health (doctor, tests, medicines)", "kind": "spend", "dir": "DEBIT"},
-    {"match": "SCHOOL|SCHOOL FEE|COLLEGE|UNIVERSITY|TUITION|BYJU|VEDANTU", "category": "School & children", "kind": "spend", "dir": "DEBIT"},
-    {"match": "SMILE FOUNDATI|GIVEINDIA|CRY\\b|AKSHAYA PATRA|TEMPLE|DEVASTHANAM|TRUST|HINDU RELIGIOU|CHARIT|FOUNDATION", "category": "Donations & temple", "kind": "spend", "dir": "DEBIT"},
-    {"match": "^ATL/|^ATW/|\\bATM\\b|CASH WDL|NWD", "category": "Cash (ATM)", "kind": "spend", "dir": "DEBIT"},
-    {"match": "CHRG|CHARGES|\\bFEE\\b|GST ON|SMS ALERT|DEBIT CARD ANNUAL|AMC", "category": "Bank charges", "kind": "spend", "dir": "DEBIT"},
-    {"match": "RENT|NOBROKER|HOUSING\\.COM", "category": "Rent paid", "kind": "fixed", "dir": "DEBIT"},
-    {"match": "CREDIT CARD|CC PAYMENT|CARD PAYMENT|BILLDESK.*CARD|CRED\\b", "category": "Credit card bill", "kind": "spend", "dir": "DEBIT"}
-  ],
-  "fallback": {
-    "DEBIT_UPI": {"category": "Small payments to people", "kind": "people"},
-    "DEBIT": {"category": "Other spending", "kind": "spend"},
-    "CREDIT": {"category": "Other money received", "kind": "income"}
+ "_about": "Default Paisa Trail rules for Indian bank narrations. Order matters: the first match wins. dir = DEBIT or CREDIT limits a rule to one direction. kind is one of income, not_counted, fixed, invested, spend, people. Personal payees never go here: they live in the user's own labels.",
+ "rules": [
+  {
+   "match": "RECEIVED FROM OWN|FROM OWN|TO OWN\\b|SENT MONEY TO OWN|OWN A/?C|SELF TRANSFER|TO SELF|BY SELF",
+   "category": "Own-account transfer",
+   "kind": "not_counted"
+  },
+  {
+   "match": "^REV-|^REV:|REVERSAL|REFUND|CASHBACK|CASH BACK|ORDERCANCEL|PUR-REV|BHIMCASHBACK|REWARDED|TAX REFUND|ITDTAX|GOOGLE INDIA D|GOOGLE PAY|RAZORPAY|UPI_CRADJ|UPILITE|BENE VALID|PENNY",
+   "category": "Refunds & cashback",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "^ATL/|^ATW/|ATM-CASH|\\bATM\\b",
+   "category": "Refunds & cashback",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "PAYROLL|SALARY|SAL CR|\\bSAL\\b",
+   "category": "Work income",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "INT\\.?\\s?PD|INT\\.?\\s?PAID|INTEREST CREDIT|CREDIT INTEREST|SB INT|INT\\.CR",
+   "category": "Interest",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "NCD.*INT|ANNUAL INTEREST|INTEREST PAYMENT|INT ON GOI|BOND.*INT",
+   "category": "Interest",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "NACH-.*-CR-|DIVIDEND|\\bDIV\\b|IDIV|ACH CR|^ACH/",
+   "category": "Dividends",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "REDEMP|MUTUAL FUND|\\bMF\\b|KMMF|INVESCO MF",
+   "category": "Investment redemptions",
+   "kind": "not_counted",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "INDSTOCKS|ZERODHA|GROWW|UPSTOX|^EBA/|NATIONAL SECURITIES DEPOSITORY|INDIAN CLEARING|NCD",
+   "category": "Investment redemptions",
+   "kind": "not_counted",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "RANG DE",
+   "category": "P2P repayments (Rang De)",
+   "kind": "not_counted",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "FD MATURITY|FD PROCEEDS|DEPOSIT MATURITY|FD CLOSURE",
+   "category": "FD maturity",
+   "kind": "not_counted",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "LIFE.*PAYOUT|PAYOUT.*LIFE|POLICY.*PAYOUT|MATURITY CLAIM",
+   "category": "Insurance payouts",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "PYT LOAN",
+   "category": "Refunds & cashback",
+   "kind": "income",
+   "dir": "CREDIT"
+  },
+  {
+   "match": "^CHRG|ECS RETURN|CHARGES|LOCKER RENT|\\bCHGS?\\b|DEPOSITORY CHG|GST ON|SMS ALERT|DEBIT CARD ANNUAL|\\bAMC\\b",
+   "category": "Bank charges",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "INS DEBIT|LOAN EMI|\\bEMI\\b|HOUSING FIN",
+   "category": "Loan EMI",
+   "kind": "fixed",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "LOAN PART PAYMENT|LOAN PREPAY|LOAN ACCOUNT",
+   "category": "Loan prepayment",
+   "kind": "fixed",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "INDIAN CLEARING CORP|BSE STAR MF|MF UTILITIES|MF SIP|MF PUR|MUTUAL ?FUND|MUTUAL F\\b|CAMS|KFIN|^EBA/MFP",
+   "category": "SIPs & mutual funds",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "RANG DE",
+   "category": "P2P lending (Rang De)",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "^UPI-DD-|\\bIPO\\b|NSE INDIA|NSE CLEARING|BSE LIMITED|BILLIONBRAINS|ZERODHA|GROWW|UPSTOX|ANGEL ONE|ICICI SECURITIES|^EBA/",
+   "category": "Stocks & IPOs",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "INDSTOCKS|VALID UPI INDST|VALID UPI UNIT|INDMONEY MUTUAL|INDMONEY COLLEC|^UPI/INDMONEY/",
+   "category": "INDmoney",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "NATIONAL PENSIO|NPS TRUST|\\bPPF\\b|SUKANYA",
+   "category": "PPF / NPS / small savings",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "FD BOOK|TO FD\\b|FIXED DEPOSIT",
+   "category": "Fixed deposits",
+   "kind": "invested",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "KOTAK LIFE|KOTAK MAHINDRA LIFE|KLIFE|LIC BILLDESK|LIC OF INDIA|LIFE INSURANCE|POLICYBAZAAR|HDFC LIFE|ICICI PRU LIFE|SBI LIFE|MAX LIFE|TATA AIA|BAJAJ ALLIANZ|STAR HEALTH|NIVA BUPA|CARE HEALTH|ACKO|DIGIT INSURANCE|GROUP SMART CASH",
+   "category": "Insurance premiums",
+   "kind": "fixed",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "CBDT|INCOME TAX|\\bTDS\\b|TAX CONN|PROPERTY TAX|CMWSSB|GREATER CHENNAI CORP|\\bGST\\b",
+   "category": "Taxes",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "TANGEDCO|TNEB|BESCOM|MSEDCL|TATA POWER|ADANI ELEC|BSES|ELECTRICITY|KSEB|APSPDCL|TSSPDCL",
+   "category": "Electricity",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "BPCL BILLDESK|HP GAS|HPGAS|INDANE|BHARATGAS|BHARAT GAS",
+   "category": "Cooking gas (LPG)",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "NETFLIX|OPENAI|SCRIBD|GOOGLE PLAY|GOOGLE INDIA D|GOOGLE INDIA SE|CURSOR|SYNTEVO|GODADDY|GO DADDY|HINDU GROU|JIO PLATFORMS|RELIANCE JIO|AIRTEL|VIPOSTPAID|VI POSTPAID|VODAFONE|ATRIA CONVERGEN|ACT FIBERNET|TATA PLAY|AUDIBLE|SPOTIFY|YOUTUBE|APPLE|HOTSTAR|JIOCINEMA|PRIME VIDEO|MICROSOFT|ADOBE|NOTION|GITHUB|ANTHROPIC|CLAUDE\\.AI|REPLIT|LINKEDIN|SHOPIFY|DELHI PRESS|INDIATODAY|MAGZTER",
+   "category": "Subscriptions, apps & tools",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "SWIGGY INSTAMA|INSTAMART|ZEPTO|BLINKIT|GROFERS|BIGBASKET|DMART|AVENUE SUPER|RELIANCE RETAIL|RELIANCE FRESH|MORE RETAIL|SPENCER|NATURES BASKET|JIOMART|DUNZO|COUNTRY DELIGHT|MILKBASKET|KPN FARM",
+   "category": "Groceries & daily needs",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "SWIGGY|ZOMATO|EATCLUB|DOMINOS|MCDONALD|KFC|PIZZA HUT|STARBUCKS|CAFE|RESTAURANT|HOTEL|BAKERY|SWEET|ANANDA BH|SANGEETHA|SARAVANA BHAVAN|A2B|TEA SH",
+   "category": "Food delivery & eating out",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "BHARAT PETROL|BPCL|HPCL|HINDUSTAN PETROL|INDIAN OIL|IOCL|SHELL|PETROL|FUELS|FASTAG|PARKING|TYRE|AUTOMOTIVE|SERVICE CENTRE|VEHICLEINFO",
+   "category": "Fuel & car",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "UBER|\\bOLA\\b|RAPIDO|IRCTC|REDBUS|MAKEMYTRIP|GOIBIBO|INDIGO|AIR INDIA|METRO RAIL|CMRL|AIRPORT|TRAVELS",
+   "category": "Travel & commute",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "PVR|INOX|BIGTREE|BOOKMYSHOW|MAYAJAAL|DISTRICT",
+   "category": "Movies & outings",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "URBAN COMPANY|URBANCLAP|HARDWARE|PLUMB|ELECTRICIAN|CARPENT",
+   "category": "Home services & repairs",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "AMAZON|FLIPKART|MYNTRA|AJIO|SNAPDEAL|NYKAA|MEESHO|TATA CLIQ|CROMA|RELIANCE DIGITAL|WESTSIDE|POTHYS|NALLI|DECATHLON|IKEA|LIFE STYLE|LIFESTYLE|PANTALOONS|CROSSWORD|BOAT\\b|GARMENTS|FANCY|STATIONER|SHIPROCKET|DTDC|SHADOWFAX",
+   "category": "Shopping",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "DIAGNOST|MEDICA|PHARM|APOLLO|HOSPITAL|CLINIC|HEALTH|NETMEDS|1MG|PHARMEASY|\\bLAB\\b",
+   "category": "Health (doctor, tests, medicines)",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "SCHOOL|COLLEGE|UNIVERSITY|TUITION|BYJU|VEDANTU|PHYSICSWALLAH|AHAGURU|INDIAN EDUCATIO|EDUCATI",
+   "category": "School & children",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "SMILE FOUNDATI|GIVEINDIA|\\bCRY\\b|AKSHAYA PATRA|ISKCON|MAGIC BUS|SAIBABA|SAI SANSTHAN|CHILDREN CHARIT|CHANGE WITH ONE|TEMPLE|DEVASTHANAM|HINDU RELIGIOU|CHARIT|FOUNDATION",
+   "category": "Donations & temple",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "^ATL/|^ATW/|\\bATM\\b|ATM-CASH|CASH WDL|NWD",
+   "category": "Cash (ATM)",
+   "kind": "spend",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "RENT PAID|NOBROKER|HOUSING\\.COM",
+   "category": "Rent paid",
+   "kind": "fixed",
+   "dir": "DEBIT"
+  },
+  {
+   "match": "CREDIT CARD|CC PAYMENT|CARD DUES|TRF TO CARD|CRED\\b",
+   "category": "Credit card bill",
+   "kind": "spend",
+   "dir": "DEBIT"
   }
+ ],
+ "fallback": {
+  "DEBIT_UPI": {
+   "category": "Small payments to people",
+   "kind": "people",
+   "max": 2000
+  },
+  "DEBIT": {
+   "category": "Other spending",
+   "kind": "spend"
+  },
+  "CREDIT": {
+   "category": "Other money received",
+   "kind": "income"
+  }
+ }
 }

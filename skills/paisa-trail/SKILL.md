@@ -48,8 +48,20 @@ Save each answer as a label in LABELS (`references/labels.md`), then run
 "Small payments to people" unless the user says otherwise.
 
 ### 5. Show the dashboard
-`paisa.py summary STORE --json` gives monthly totals per category and kind. Load the
-stored transactions into the dashboard artifact.
+Build it from the Data (dashboard) artifact type when it is offered: upload the stored
+transactions as a JSON file (`{"rows": [...]}`, stored fields plus `payeeKey`) and add a
+saved-rows source at `data/users/me/paisa/labels` for the user's own category changes.
+The page has a period selector (week / month / FY quarter / FY / everything / custom),
+compare-with (previous period / same period last year / none / custom), an account
+filter, an "include EMI and insurance" toggle, stat tiles, a donut, spending by month,
+the ranked category list and the full transaction list.
+
+The user can recategorise any transaction on the page (existing category, or a new one
+with what it counts as), for that payment or every payment to the payee. Totals update
+at once. Before the next import, read those changes (the saved rows under
+`data/users/<id>/paisa/labels`), save them as a JSON list and run
+`paisa.py pull CHANGES.json --labels LABELS`, so the next import applies them too.
+Default to the most recent period that every loaded account covers.
 
 ### 6. Every month
 "Add my November statements" → repeat 2–5. Saved labels are reused, so only new

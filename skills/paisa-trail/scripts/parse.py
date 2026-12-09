@@ -24,7 +24,7 @@ HEADER_KEYS = {
     "value_date": ["value date", "value dt", "value_date"],
     "narration": ["description", "narration", "particulars", "transaction remarks", "remarks",
                   "transaction details", "details", "transaction description"],
-    "reference": ["chq/ref no.", "chq / ref no.", "chq/ref no", "chq./ref.no.", "ref no./cheque no.",
+    "reference": ["chq/ref no.", "chq / ref no.", "chq /ref no.", "chq/ref no", "chqno", "chq./ref.no.", "ref no./cheque no.",
                   "cheque number", "chq no.", "chq no", "cheque no.", "ref no", "reference no", "reference"],
     "debit": ["withdrawal amt.", "withdrawal amount", "withdrawal amount (inr )", "withdrawal amount(inr)",
               "withdrawals", "withdrawal", "debit", "debit amount", "dr amount", "debit amt"],
@@ -177,27 +177,37 @@ def detect_mode(narration):
 
 # --- payee cleaning ------------------------------------------------------------
 
-CHANNEL_WORDS = r"(UPI|UPIM|NEFT|IMPS|RTGS|SENTIMPS|RECD|MB|NB|IB|INB|PCI|ATL|ATW|NACH|ACH|DR|CR|TO|FROM|BY|TRANSFER|PAYMENT|PAY)"
+# Narration pieces that are channels or codes, never the payee.
+SKIP_TOKENS = {"UPI", "UPIM", "P2M", "P2A", "IMPS", "NEFT", "RTGS", "MMT", "EBA", "ACH", "NACH", "BIL",
+               "ONL", "CRADJ", "INB", "MB", "IB", "NB", "RECD:IMPS", "REV-UPI", "ATL", "ATW", "PCI", "PCD",
+               "ATM-CASH", "ATM-CASH-AXIS", "SB", "MBBPAY", "ECOM PUR", "PUR-REV", "VISA-REFUND", "INF"}
+CHANNEL_WORDS = r"(UPI|UPIM|NEFT|IMPS|RTGS|SENTIMPS|RECD|MB|NB|IB|INB|PCI|ATL|ATW|NACH|ACH|DR|CR|TO|FROM|BY|TRANSFER|PAYMENT|PAY|MMT|EBA)"
 
 
-def payee_identifier(narration):
-    """The raw counterparty token used to group payments (never stored as-is)."""
+def _payee_token(narration):
+    """The piece of the narration that names the counterparty."""
     s = (narration or "").strip()
+    if "/" not in s:
+        return s
     parts = [p.strip() for p in s.split("/") if p.strip()]
-    if len(parts) > 1 and parts[0].upper() in ("UPI", "UPIM"):
-        return parts[1].upper()
-    return clean_payee(s, _for_key=True) or s.upper()[:30]
+    for p in parts[:5]:
+        up = p.upper()
+        if up in SKIP_TOKENS or re.fullmatch(r"[\d\s\-:.+]+", p):
+            continue
+        if re.fullmatch(r"[A-Z0-9]{10,}", up) and re.search(r"\d{4}", up):
+            continue  # reference codes
+        return p
+    return parts[0] if parts else s
 
 
 def clean_payee(narration, _for_key=False):
     """Readable payee name with account numbers, UPI IDs and reference numbers removed."""
-    s = (narration or "").strip()
-    parts = [p.strip() for p in s.split("/") if p.strip()]
-    cand = parts[1] if len(parts) > 1 and parts[0].upper() in ("UPI", "UPIM") else s
-    cand = re.sub(r"\S*@\S*", " ", cand)           # UPI IDs, e-mails
-    cand = re.sub(r"\d{3,}", " ", cand)            # account / reference numbers
+    cand = _payee_token(narration)
+    cand = re.sub(r"\S*@\S*", " ", cand)                 # UPI IDs, e-mails
+    cand = re.sub(r"\b\w*\d{4,}\w*\b", " ", cand)       # codes containing account / ref numbers
+    cand = re.sub(r"\d+", " ", cand)
     cand = re.sub(r"[^A-Za-z&.' ]+", " ", cand)
-    cand = re.sub(r"\s+", " ", cand).strip()
+    cand = re.sub(r"\s+", " ", cand).strip(" .")
     prev = None
     while prev != cand:
         prev = cand
@@ -205,6 +215,11 @@ def clean_payee(narration, _for_key=False):
     if len(cand) < 2:
         return None
     return cand.upper()[:40] if _for_key else cand.title()[:40]
+
+
+def payee_identifier(narration):
+    """Counterparty token used to group payments (hashed, never stored as-is)."""
+    return clean_payee(narration, _for_key=True) or _payee_token(narration).upper()[:40]
 
 
 def payee_key(narration):
@@ -271,13 +286,8 @@ def parse_statement(path, bank="generic", last4="", column_map=None):
         bal = cell(row, "balance")
         balance = parse_amount(bal) if bal not in (None, "") else None
         reference = str(cell(row, "reference") or "").strip()
-        base = f"{bank}|{last4}|{date}|{ttype}|{amount:.2f}|{narration}|{balance}"
-        tid = hashlib.sha1(base.encode()).hexdigest()[:16]
-        seen[tid] = seen.get(tid, 0) + 1
-        if seen[tid] > 1:
-            tid = f"{tid}-{seen[tid]}"
         out.append({
-            "txnId": tid,
+            "txnId": None,
             "type": ttype,
             "mode": detect_mode(narration),
             "amount": round(amount, 2),
@@ -289,4 +299,39 @@ def parse_statement(path, bank="generic", last4="", column_map=None):
             "account": last4,
             "bank": bank,
         })
+    swapped = fix_direction(out)
+    for t in out:
+        base = (f"{bank}|{last4}|{t['valueDate']}|{t['type']}|{t['amount']:.2f}|"
+                f"{t['narration']}|{t['currentBalance']}|{t['transactionTimestamp']}")
+        tid = hashlib.sha1(base.encode()).hexdigest()[:16]
+        seen[tid] = seen.get(tid, 0) + 1
+        t["txnId"] = tid if seen[tid] == 1 else f"{tid}-{seen[tid]}"
+    parse_statement.last_info = {"swapped_columns": swapped, "rows": len(out)}
     return out
+
+
+def fix_direction(txns):
+    """Check debit/credit against the running balance; swap if the columns are mislabelled.
+
+    Some exports (Axis CSV, for one) put credits under "DR" and debits under "CR".
+    Returns True if the direction was flipped.
+    """
+    rows = [t for t in txns if t["currentBalance"] is not None]
+    if len(rows) < 3:
+        return False
+    if rows[0]["valueDate"] > rows[-1]["valueDate"]:
+        rows = rows[::-1]  # newest-first statements
+    agree = disagree = 0
+    for prev, cur in zip(rows, rows[1:]):
+        d = round(cur["currentBalance"] - prev["currentBalance"], 2)
+        if abs(abs(d) - cur["amount"]) > 0.01:
+            continue
+        if (d > 0) == (cur["type"] == "CREDIT"):
+            agree += 1
+        else:
+            disagree += 1
+    if disagree > agree:
+        for t in txns:
+            t["type"] = "CREDIT" if t["type"] == "DEBIT" else "DEBIT"
+        return True
+    return False

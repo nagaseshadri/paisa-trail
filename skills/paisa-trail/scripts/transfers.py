@@ -17,10 +17,11 @@ def pair_own_transfers(txns, days=2):
     accounts = {(t["bank"], t["account"]) for t in txns}
     if len(accounts) < 2:
         return []
-    # Only uncategorised items, or ones a rule already called an own transfer, can pair.
+    # Uncategorised items, or ones already called an own transfer, can pair.
+    # At least one leg must be uncategorised, otherwise there is nothing new to learn.
     def eligible(t):
-        return t.get("source") == "fallback" or (
-            t.get("source") == "rule" and t.get("category") == "Own-account transfer")
+        return not t.get("pairId") and (
+            t.get("source") == "fallback" or t.get("category") == "Own-account transfer")
 
     credits = [t for t in txns if t["type"] == "CREDIT" and eligible(t)]
     used, pairs = set(), []
@@ -39,8 +40,11 @@ def pair_own_transfers(txns, days=2):
         if best:
             cr = best[1]
             used.add(cr["txnId"])
+            new = "fallback" in (dr.get("source"), cr.get("source"))
             for t in (dr, cr):
-                t["category"], t["kind"], t["source"] = "Own-account transfer", "not_counted", "pair"
+                if new:
+                    t["category"], t["kind"], t["source"] = "Own-account transfer", "not_counted", "pair"
                 t["pairId"] = f"{dr['txnId']}:{cr['txnId']}"
-            pairs.append((dr, cr))
+            if new:  # both legs already labelled: pair silently, nothing to confirm
+                pairs.append((dr, cr))
     return pairs

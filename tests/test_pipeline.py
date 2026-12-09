@@ -44,6 +44,15 @@ def test_labels_win():
     assert t[9]["category"] == "Rent received" and t[9]["source"] == "label"
 
 
+def test_axis_swapped_columns():
+    t = parse_statement(FIX / "axis_swapped_sample.csv", bank="axis", last4="0000")
+    assert parse_statement.last_info["swapped_columns"] is True
+    assert [x["type"] for x in t] == ["CREDIT", "DEBIT", "DEBIT", "CREDIT"]
+    assert clean_payee(t[1]["narration"]) == "Tanishq Adr"
+    cat = [x["category"] for x in categorise(t)]
+    assert cat[2] == "Insurance premiums" and cat[3] == "Interest"
+
+
 def test_payee_has_no_ids():
     assert clean_payee("UPI/9999988888@ybl/624500000006/rent") is None
     assert clean_payee("UPI/ZEPTO MARKETPLACE/624500000002/Groceries") == "Zepto Marketplace"
@@ -64,6 +73,20 @@ def test_import_dedupe_pairs_and_privacy():
         assert "@ybl" not in raw and "624500000006" not in raw and "narration" not in raw
         icici = {x["category"] for x in txns if x["bank"] == "icici"}
         assert {"Shopping", "Electricity"} <= icici
+
+
+def test_pull_dashboard_changes():
+    with tempfile.TemporaryDirectory() as d:
+        t = categorise(parse_statement(FIX / "kotak_sample.csv", bank="kotak", last4="1234"))
+        ch = Path(d) / "changes.json"
+        lab = Path(d) / "labels.json"
+        ch.write_text(json.dumps([
+            {"id": "p-" + t[5]["payeeKey"], "category": "Tea stall", "kind": "spend", "dir": "DEBIT"},
+            {"id": "t-" + t[2]["txnId"], "category": "Party food", "kind": "spend", "dir": "DEBIT"}]))
+        paisa.main(["pull", str(ch), "--labels", str(lab)])
+        t2 = categorise(parse_statement(FIX / "kotak_sample.csv", bank="kotak", last4="1234"), json.loads(lab.read_text())["labels"])
+        assert t2[5]["category"] == t2[6]["category"] == "Tea stall"
+        assert t2[2]["category"] == "Party food" and t2[3]["category"] == "Groceries & daily needs"
 
 
 if __name__ == "__main__":

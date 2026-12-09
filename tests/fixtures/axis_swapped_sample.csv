@@ -1,0 +1,10 @@
+Name :- TEST USER
+Statement of Account No - XXXXXXXX0000 for the period (From : 01-04-2026  To : 30-04-2026)
+
+Tran Date,CHQNO,PARTICULARS,DR,CR,BAL,SOL
+02-04-2026,-,IMPS/P2A/600000000001/TESTUSER/KOTAKMAH/KKBKTran/0000,            50000.00, ,            60000.00,1000
+05-04-2026,-,UPI/P2M/600000000002/TANISHQ ADR          /UPI/HDFC BANK LTD, ,             10000.00,            50000.00,1000
+28-04-2026,-,ACH-DR-LIC OF INDIA-0000000000000-CITI90000000005, ,              7579.00,            42421.00,1000
+30-04-2026,-,SB:XXXXXXXX0000:Int.Pd:01-01-2026 to 31-03-2026,               191.00, ,            42612.00,1000
+
+This is a system generated output and requires no signature.

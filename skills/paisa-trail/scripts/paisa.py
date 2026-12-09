@@ -5,6 +5,7 @@
   paisa.py relabel STORE --labels LABELS
   paisa.py summary STORE [--json]
   paisa.py unknowns STORE [--top 15]
+  paisa.py pull CHANGES.json --labels LABELS     (category changes made on the dashboard)
 
 STORE is a JSON file of stored transactions. Only these fields are kept:
 date, timestamp, type, mode, amount, balance, bank, account (last 4), cleaned
@@ -93,6 +94,40 @@ def cmd_relabel(a):
     print(f"Relabelled {changed} transactions.")
 
 
+def cmd_pull(a):
+    """Merge category changes made on the dashboard into the labels file.
+
+    Input: a JSON list of the dashboard's saved changes, each with id ("p-<payeeKey>" or
+    "t-<txnId>"), category, kind and dir. Dashboard changes go first, so they win.
+    """
+    changes = json.loads(Path(a.changes).read_text(encoding="utf-8"))
+    if isinstance(changes, dict):
+        changes = changes.get("rows") or changes.get("labels") or []
+    lp = Path(a.labels)
+    data = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {"labels": []}
+    labels = data.setdefault("labels", [])
+    keyed = {(l.get("payeeKey"), l.get("txnId")): l for l in labels if l.get("payeeKey") or l.get("txnId")}
+    new = []
+    for c in changes:
+        cid = str(c.get("id", ""))
+        if not c.get("category") or not cid[:2] in ("p-", "t-"):
+            continue
+        lab = {"category": c["category"], "kind": c.get("kind", "spend"), "from": "dashboard"}
+        if c.get("dir"):
+            lab["dir"] = c["dir"]
+        if c.get("payee"):
+            lab["name"] = c["payee"]
+        k = (cid[2:], None) if cid.startswith("p-") else (None, cid[2:])
+        lab["payeeKey" if cid.startswith("p-") else "txnId"] = cid[2:]
+        if k in keyed:
+            keyed[k].update(lab)
+        else:
+            new.append(lab)
+    data["labels"] = new + labels
+    lp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Merged {len(changes)} dashboard changes ({len(new)} new labels) into {lp.name}.")
+
+
 def monthly(txns):
     out = defaultdict(lambda: defaultdict(float))
     kind = {}
@@ -142,6 +177,10 @@ def main(argv=None):
     s.add_argument("store")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_summary)
+    pl = sub.add_parser("pull", help="merge dashboard category changes into the labels file")
+    pl.add_argument("changes")
+    pl.add_argument("--labels", required=True)
+    pl.set_defaults(fn=cmd_pull)
     u = sub.add_parser("unknowns")
     u.add_argument("store")
     u.add_argument("--top", type=int, default=15)
