@@ -17,69 +17,107 @@ Stored per transaction: date, amount, debit/credit, payment mode, bank, account
 Never stored: full account numbers, UPI IDs, reference numbers, the full narration,
 statement passwords. `scripts/paisa.py` drops these before writing; keep it that way.
 
+## Where everything lives
+
+Everything is kept in the user's own **Paisa Trail dashboard** (a Data artifact), so it
+works from any device and nothing depends on this chat's workspace, which is cleared
+after a few weeks:
+
+| what | where in the dashboard |
+|---|---|
+| transactions | the `transactions` dataset: an attached JSON file `{"rows": [...]}` |
+| labels for imports (`{"labels": [...], "merges": [...]}`) | document `data/users/<id>/paisa-import/state/labels` |
+| category changes made on the page | saved rows `data/users/<id>/paisa/labels` |
+| category merges made on the page | saved rows `data/users/<id>/paisa/merges` |
+
+`<id>` is the user's id from the artifact database's whoami. Working files in this chat
+(`store.json`, `labels.json`) are scratch copies, rebuilt from the dashboard each time.
+If the user has a private folder connected and asks for it, also keep a copy there.
+
 ## Flow
 
-### 1. Set up
-- Ask which banks and accounts (bank name + last 4 digits only).
-- Create the private dashboard artifact from `assets/dashboard.html` (phase 4, not built yet).
+### 1. Find what already exists (always first)
+- List the user's artifacts and look for one titled "Paisa Trail" made from the Data
+  type. If there is one, **use it; never create a second dashboard.**
+- From it, read: the transactions file (rows), the import labels document, the
+  page's category changes and merges. Then rebuild the scratch copies:
+  ```
+  python3 scripts/paisa.py restore ROWS.json store.json
+  python3 scripts/paisa.py pull CHANGES.json --labels labels.json --merges MERGES.json
+  ```
+  (start `labels.json` from the import labels document; CHANGES and MERGES are the
+  saved rows as JSON lists).
+- If none exists, this is a first run: ask which banks and accounts (bank name + last
+  4 digits only).
 
 ### 2. Get statements
 - Give the download steps for each bank from `references/bank-downloads.md`. Ask for
   3–6 months, CSV or Excel. If a bank only gives password-protected PDFs, ask the
   user to type the password into the PDF tool themselves; never save it.
+- HDFC and SBI layouts are not yet checked against real exports: if one fails to
+  parse, use the generic mapper below and tell the user.
 
 ### 3. Convert and categorise
 For each attached file:
 ```
-python3 scripts/paisa.py import STORE FILE --bank kotak --last4 9215 --labels LABELS
+python3 scripts/paisa.py import store.json FILE --bank kotak --last4 1234 --labels labels.json
 ```
 - `--bank`: kotak, icici, axis, hdfc, sbi or generic. Unknown layouts use the generic
   header mapper; if it fails, read the first 30 rows, find the header row and map
   columns with `parse_statement(..., column_map={...})`.
 - Re-importing an overlapping statement skips transactions already loaded.
-- When two or more accounts are loaded, same-amount debit/credit pairs within 2 days
-  are marked "Own-account transfer". Show the list and ask the user to confirm.
+- **Reversals:** a failed payment and the bank's reversal credit (`REV-UPI`, `REV:IMPS`,
+  `PUR-REV`, UPI `CRADJ`) are paired and both marked "Reversed payment", left out of
+  all totals. Real refunds (IRCTC, Amazon, tax) stay as money in.
+- **Own transfers:** with two or more accounts, same-amount debit/credit pairs within
+  2 days are marked "Own-account transfer". Show the list and ask the user to confirm.
+- Merges from `labels.json` are applied after categorising.
 
-### 4. Ask about unknown payees
-`import` prints the biggest uncategorised payees. Ask about the top 10–15 in one
-message, in plain words ("₹48,000 over 6 payments to Barani M — what is this?").
-Save each answer as a label in LABELS (`references/labels.md`), then run
-`paisa.py relabel STORE --labels LABELS`. Small UPI payments to individuals stay in
-"Small payments to people" unless the user says otherwise.
+### 4. Unknown payees
+`import` prints the biggest uncategorised payees. The dashboard's transaction list has
+a "Needs a category" filter where the user can sort them with a dropdown, which most
+people prefer. If the user would rather answer in chat, ask about the top 10–15 in one
+message, in plain words ("₹48,000 over 6 payments to R Kumar — what is this?"), save
+each answer as a label (`references/labels.md`) and run
+`paisa.py relabel store.json --labels labels.json`. Small UPI payments to individuals
+stay in "Small payments to people" unless the user says otherwise.
 
-### 5. Show the dashboard
-Build it from the Data (dashboard) artifact type when it is offered: upload the stored
-transactions as a JSON file (`{"rows": [...]}`, stored fields plus `payeeKey`) and add a
-saved-rows source at `data/users/me/paisa/labels` for the user's own category changes.
-The page has a period selector (week / month / FY quarter / FY / everything / custom),
-compare-with (previous period / same period last year / none / custom), an account
-filter, an "include EMI and insurance" toggle, stat tiles, a donut, spending by month,
-the ranked category list and the full transaction list.
+### 5. Publish to the dashboard
+```
+python3 scripts/paisa.py export store.json paisa-transactions.json
+```
+- **Dashboard exists:** upload `paisa-transactions.json` as an asset of that artifact
+  and update `datasets/transactions` (its `source.url` and `updated.at`, with an
+  `update`, not a `set`). Save `labels.json` back to the import labels document.
+- **First run:** create the artifact from the Data type, titled "Paisa Trail". Write
+  `files/index.html` from `assets/dashboard.html`, the `transactions` dataset (file),
+  `labels` (saved rows, path `data/users/me/paisa/labels`) and `merges` (saved rows,
+  path `data/users/me/paisa/merges`), then save `labels.json` to the import labels
+  document.
+- Tell the user, in a line, which numbers changed since the last import.
 
-The user can recategorise any transaction on the page (existing category, or a new one
-with what it counts as), for that payment or every payment to the payee. Totals update
-at once. Before the next import, read those changes (the saved rows under
-`data/users/<id>/paisa/labels`), save them as a JSON list and run
-`paisa.py pull CHANGES.json --labels LABELS`, so the next import applies them too.
-Default to the most recent period that every loaded account covers.
+The page shows: period selector (week / month / FY quarter / FY / everything / custom)
+with compare-with, an account filter and an "include EMI and insurance" switch; stat
+tiles; top spending by month as tiles (top 5 or 10, change from the month before);
+repeating payments (every month, quarter or year) as tiles, subscriptions first with a
+"Still using it?" flag and stopped ones listed separately; a donut, spending by month,
+the ranked category list; every transaction with a category dropdown (one payment or
+every payment to that payee); and a categories list that suggests similar categories
+to merge, with undo. All changes are saved for the user only and update totals at once.
 
 ### 6. Every month
-"Add my November statements" → repeat 2–5. Saved labels are reused, so only new
-payees are asked about. Offer (once) a monthly reminder as a scheduled task.
+"Add my November statements" → steps 1–5. Saved labels and merges are reused, so only
+new payees need a category. Offer (once) a monthly reminder as a scheduled task.
 
 ## Kinds
 | kind | meaning | in "spent" total |
 |---|---|---|
 | income | work income, rent received, interest, dividends, refunds | no (money in) |
-| not_counted | own-account transfers, family transfers, broker payouts | no |
-| fixed | loan EMIs, insurance premiums, rent paid | toggle "include EMI & insurance" |
+| not_counted | own-account transfers, family transfers, reversed payments, broker payouts | no |
+| fixed | loan EMIs, insurance premiums, rent paid | switch "include EMI & insurance" |
 | invested | SIPs, stocks, P2P, PPF/NPS | no (shown as invested) |
 | spend | everything bought | yes |
 | people | payments to individuals | yes |
 
 Default rules: `scripts/rules.json`. Category list: `references/categories.md`.
-Transaction format: `references/schema.md`.
-
-## Net worth log link
-If the user also keeps the INDmoney Net Worth Log, offer to write each manual account's
-latest balance (from the newest transaction's `currentBalance`) and monthly totals into it.
+Transaction format: `references/schema.md`. Labels and merges: `references/labels.md`.

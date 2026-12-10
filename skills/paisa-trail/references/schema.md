@@ -14,7 +14,7 @@ schema, plus `account` and `bank`:
 | valueDate | `2026-09-04` | |
 | narration | `UPI/ZEPTO MARKETPLACE/…` | **in memory only, never stored** |
 | reference | `UPI-6245…` | **in memory only, never stored** |
-| account | `9215` | last 4 digits only |
+| account | `1234` | last 4 digits only |
 | bank | `kotak` | |
 
 Added by categorising and stored: `payee` (cleaned name, no IDs or numbers),

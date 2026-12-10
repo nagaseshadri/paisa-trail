@@ -4,7 +4,7 @@ A Claude skill that turns Indian bank statements (CSV/Excel) into categorised sp
 and income, with a private dashboard. It answers "where did my money go?" for anyone
 with an Indian bank account; no aggregator app needed.
 
-> Status: v0.1.1, in testing. Guide: https://nagarajanseshadri.com/paisa-trail/
+> Status: v0.1.2, in testing. Guide: https://nagarajanseshadri.com/paisa-trail/
 
 ## What it does
 1. You download 3–6 months of statements from net banking and attach them.
@@ -27,8 +27,8 @@ skills/paisa-trail/
   references/              schema, categories, labels, bank download steps
   scripts/parse.py         statement → transactions (Kotak, ICICI, Axis, HDFC, SBI presets + generic)
   scripts/categorise.py    labels → default rules → fallback
-  scripts/transfers.py     own-account transfer pairing
-  scripts/paisa.py         CLI: import / relabel / summary / unknowns
+  scripts/transfers.py     own-account transfer and failed-payment reversal pairing
+  scripts/paisa.py         CLI: import / relabel / summary / unknowns / pull / export / restore
   scripts/rules.json       default category rules
 assets/dashboard.html      dashboard page (Claude Data artifact), also shipped inside the skill zip
 tests/                     synthetic statements + tests

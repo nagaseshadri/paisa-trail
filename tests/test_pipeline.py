@@ -115,6 +115,34 @@ def test_reversal_pairs_with_original():
     assert by["e"]["category"] == "Refunds & cashback"                        # a real refund stays
 
 
+def test_merges_pull_and_export():
+    d = Path(tempfile.mkdtemp())
+    labels = d / "labels.json"
+    labels.write_text(json.dumps({"labels": []}))
+    (d / "changes.json").write_text("[]")
+    (d / "merges.json").write_text(json.dumps([
+        {"id": "m-1", "from": "Groceries & daily needs", "to": "Food at home"},
+        {"id": "k-1", "keep": "A|B"}]))
+    paisa.main(["pull", str(d / "changes.json"), "--labels", str(labels), "--merges", str(d / "merges.json")])
+    assert json.loads(labels.read_text())["merges"] == [{"from": "Groceries & daily needs", "to": "Food at home"}]
+    store = d / "store.json"
+    paisa.main(["import", str(store), str(FIX / "kotak_sample.csv"), "--bank", "kotak", "--last4", "1234",
+                "--labels", str(labels)])
+    cats = {t["category"] for t in json.loads(store.read_text())["transactions"]}
+    assert "Groceries & daily needs" not in cats
+    assert "Food at home" in cats
+    out = d / "rows.json"
+    paisa.main(["export", str(store), str(out)])
+    rows = json.loads(out.read_text())["rows"]
+    assert rows and all("date" in r and "payeeKey" in r for r in rows)
+    assert not any("narration" in r or "reference" in r for r in rows)
+    back = d / "back.json"
+    paisa.main(["restore", str(out), str(back)])
+    paisa.main(["import", str(back), str(FIX / "kotak_sample.csv"), "--bank", "kotak", "--last4", "1234",
+                "--labels", str(labels)])
+    assert len(json.loads(back.read_text())["transactions"]) == len(rows)   # nothing imported twice
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
