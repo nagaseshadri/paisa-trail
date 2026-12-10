@@ -4,7 +4,7 @@ A Claude skill that turns Indian bank statements (CSV/Excel) into categorised sp
 and income, with a private dashboard. It answers "where did my money go?" for anyone
 with an Indian bank account; no aggregator app needed.
 
-> Status: v0.1.0, in testing. Guide: https://nagarajanseshadri.com/paisa-trail/
+> Status: v0.1.1, in testing. Guide: https://nagarajanseshadri.com/paisa-trail/
 
 ## What it does
 1. You download 3–6 months of statements from net banking and attach them.
