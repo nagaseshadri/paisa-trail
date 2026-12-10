@@ -43,6 +43,10 @@
 .pt-btn2{background-color:transparent;color:var(--color-fg)}
 .pt-catsel{max-width:220px}
 .pt-cr{color:var(--color-ok)}
+.pt-warn{color:var(--color-warn)}
+.pt-pill{display:inline-block;font-size:var(--cds-font-size-caption);padding:1px 6px;border-radius:999px;border:1px solid currentColor;margin-left:6px;white-space:nowrap}
+.pt-more{margin-top:var(--cds-gap-md)}
+.pt-more summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
 </style>
 <div class='pt'>
 <header id='top'>
@@ -68,6 +72,26 @@
 <div class='pt-card' id='kpi-in'><div class='pt-cap'>Money in</div><div class='pt-val dash-skeleton' data-draw='k-in' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-in-chg'>—</div></div>
 <div class='pt-card' id='kpi-inv'><div class='pt-cap'>Invested</div><div class='pt-val dash-skeleton' data-draw='k-inv' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-inv-chg'>—</div></div>
 <div class='pt-card' id='kpi-fixed'><div class='pt-cap'>EMI and insurance</div><div class='pt-val dash-skeleton' data-draw='k-fixed' data-source='transactions labels'>—</div><div class='pt-cap' data-draw='k-fixed-note'>—</div></div>
+</section>
+<section class='pt-card' id='top-month'>
+<h2>Top spending by month</h2>
+<div class='pt-controls'>
+<label class='pt-ctl'>Month<select class='dash-select' data-draw='tm-month' aria-label='Month' data-source='transactions'></select></label>
+<label class='pt-ctl'>Show<select class='dash-select' id='pt-topn' aria-label='How many'><option value='5' selected>Top 5</option><option value='10'>Top 10</option></select></label>
+</div>
+<p class='pt-sub dash-skeleton' data-draw='tm-summary' data-source='transactions labels'>—</p>
+<div class='pt-tiles' data-draw='tm-tiles' data-source='transactions labels'></div>
+<p class='pt-cap'>Categories, highest first, with the change from the month before. The account filter and the EMI and insurance switch above apply here.</p>
+</section>
+<section class='pt-card' id='recurring'>
+<h2>Repeating payments</h2>
+<p class='pt-sub dash-skeleton' data-draw='rec-summary' data-source='transactions labels'>—</p>
+<p class='pt-cap'>Paid every month, every quarter or every year, found across all the loaded statements (the period above doesn't apply here). Subscriptions come first, so you can check you still use each one.</p>
+<div class='pt-tiles' data-draw='rec-tiles' data-source='transactions labels'></div>
+<details class='pt-more' id='recurring-stopped'><summary>Stopped: <span data-draw='rec-stopped-n'>—</span></summary>
+<p class='pt-cap'>Repeated earlier but not paid in the latest statement, for example a cancelled subscription or a finished SIP.</p>
+<div class='pt-scroll'><table class='pt-table' data-source='transactions labels'><thead><tr><th>Payee</th><th>How often</th><th class='pt-num'>Usual amount</th><th class='pt-num'>Payments</th><th>Last paid</th></tr></thead><tbody data-draw='rec-stopped'></tbody></table></div>
+</details>
 </section>
 <section class='pt-grid2'>
 <div class='pt-card' id='by-category'><h2>Where the money went</h2><div class='pt-chart dash-skeleton' data-draw='donut' data-source='transactions labels'></div></div>
@@ -98,7 +122,7 @@
 <div class='pt-scroll'><table class='pt-table' data-source='transactions labels'><thead><tr><th>Date</th><th>Payee</th><th>Account</th><th class='pt-num'>Amount</th><th>Category</th></tr></thead><tbody data-draw='txns'></tbody></table></div>
 </section>
 <details class='pt-card' id='notes'><summary>How the numbers are counted</summary>
-<p class='pt-cap'>Spent is spending plus payments to people, plus EMI and insurance when the box is ticked. Money in is income only: work, rent, interest, dividends, refunds. Transfers between your own accounts, family transfers, investment redemptions and FD maturities are not counted anywhere. Invested is money put into SIPs, stocks, IPOs, mutual funds, P2P, NPS and similar. Quarters follow the Indian financial year (Q1 is April to June). A period only shows what the loaded statements cover, so check the coverage line at the top.</p>
+<p class='pt-cap'>Spent is spending plus payments to people, plus EMI and insurance when the box is ticked. Money in is income only: work, rent, interest, dividends, refunds. Transfers between your own accounts, failed payments the bank reversed, family transfers, investment redemptions and FD maturities are not counted anywhere. Invested is money put into SIPs, stocks, IPOs, mutual funds, P2P, NPS and similar. Quarters follow the Indian financial year (Q1 is April to June). A period only shows what the loaded statements cover, so check the coverage line at the top.</p>
 </details>
 </div>
 <script>
@@ -134,7 +158,7 @@ const g=dash.data('transactions');if(g.status!=='ok')return null;
 const o=dash.data('labels');const L=o.status==='ok'&&Array.isArray(o.data)?o.data:[];
 if(S._raw===g.data&&S._ov===L&&S._rows)return S._rows;
 const ov=new Map();for(const d of L)if(d&&d.id)ov.set(d.id,d);
-const out=g.data.map(r=>{const tid='t-'+r.txnId,pid='p-'+r.payeeKey;let l=ov.get(tid),id=tid;if(!l){l=ov.get(pid);id=pid;}if(l&&l.category&&(!l.dir||l.dir===r.type))return Object.assign({},r,{category:String(l.category),kind:String(l.kind||'spend'),source:'you',ovId:id});return r;});
+const out=g.data.map(r=>{const tid='t-'+r.txnId,pid='p-'+r.payeeKey;let l=ov.get(tid),id=tid;if(!l&&!String(r.pairId||'').startsWith('rev:')){l=ov.get(pid);id=pid;}if(l&&l.category&&(!l.dir||l.dir===r.type))return Object.assign({},r,{category:String(l.category),kind:String(l.kind||'spend'),source:'you',ovId:id});return r;});
 S._raw=g.data;S._ov=L;S._rows=out;S._ctx=null;return out;}
 function ranges(R){
 const ds=R.map(r=>r.date).sort();const min=ds[0],max=ds[ds.length-1];let cur;
@@ -156,7 +180,7 @@ return o;}
 const skey=()=>[S.ptype,S.anchor,S.from,S.to,S.cmp,S.cfrom,S.cto,S.acct,S.emi].join('|');
 function ctx(){const R=rows();if(!R||!R.length)return null;const k=skey();if(S._ctx&&S._ctxKey===k&&S._ctxRows===R)return S._ctx;const rg=ranges(R);const c=Object.assign({R},rg,{A:agg(R,rg.cur),B:agg(R,rg.cmp)});S._ctx=c;S._ctxKey=k;S._ctxRows=R;return c;}
 function kindOf(R){const m=new Map();for(const r of R)if(!m.has(r.category))m.set(r.category,r.kind);return m;}
-const NAMES=['summary','coverage','anchor','accounts','range','k-spent','k-spent-chg','k-cmp','k-cmp-label','k-in','k-in-chg','k-inv','k-inv-chg','k-fixed','k-fixed-note','donut','months','ranked','txnfilter','txn-count','txns','newfor'];
+const NAMES=['tm-month','tm-summary','tm-tiles','rec-summary','rec-tiles','rec-stopped','rec-stopped-n','summary','coverage','anchor','accounts','range','k-spent','k-spent-chg','k-cmp','k-cmp-label','k-in','k-in-chg','k-inv','k-inv-chg','k-fixed','k-fixed-note','donut','months','ranked','txnfilter','txn-count','txns','newfor'];
 function redraw(){S._ctx=null;for(const n of NAMES)dash.draw(n);}
 function draw(name,fn){dash.draw(name,el=>{const st=dash.data('transactions').status;if(st==='loading')return;el.classList.remove('dash-skeleton');const c=ctx();if(!c){if(el.tagName==='TBODY'||el.tagName==='SELECT')el.replaceChildren();else el.textContent=st==='error'?'Couldn’t load the transactions.':'—';return;}fn(el,c);});}
 function chg(el,a,b,goodUp,has){el.replaceChildren();if(b==null||!has){el.textContent='No comparison';return;}if(!b){el.textContent='Nothing in compared period';return;}const p=(a-b)/Math.abs(b);const sp=document.createElement('span');const up=p>=0;sp.textContent=(up?'▲ ':'▼ ')+Math.abs(p*100).toFixed(0)+'%';sp.className=(up===goodUp)?'pt-good':'pt-bad';el.append(sp,document.createTextNode(' vs '+short(b)));}
@@ -175,6 +199,28 @@ draw('k-inv',(el,c)=>{el.textContent=short(c.A.inv);});
 draw('k-inv-chg',(el,c)=>chg(el,c.A.inv,c.B&&c.B.inv,true,c.B&&c.B.has));
 draw('k-fixed',(el,c)=>{el.textContent=short(c.A.fixed);});
 draw('k-fixed-note',(el,c)=>{el.textContent=S.emi?'Included in spent':'Not included in spent';});
+const BANDS=[['Every month',30,6,12,3],['Every quarter',91,15,4,3],['Every year',365,35,1,2]];
+const isSub=c=>/subscription|apps|streaming|ott|phone|internet|bill/i.test(c);
+function recurring(c){const R=c.R;if(S._recR===R&&S._recA===S.acct)return S._rec;
+const end=new Map();for(const r of R){const k=r.bank+'-'+r.account;if(!end.has(k)||r.date>end.get(k))end.set(k,r.date);}
+const g=new Map();for(const r of R){if(r.type!=='DEBIT'||!inAcct(r)||r.kind==='not_counted'||r.kind==='income'||r.category==='Cash (ATM)')continue;const k=(r.payee&&r.payee!=='Unnamed payee')?String(r.payee).toLowerCase():'k:'+r.payeeKey;if(!g.has(k))g.set(k,[]);g.get(k).push(r);}
+const out=[];for(const L of g.values()){if(L.length<2)continue;L.sort((a,b)=>a.date.localeCompare(b.date));const gaps=[];for(let i=1;i<L.length;i++){const d=Math.round((D(L[i].date)-D(L[i-1].date))/864e5);if(d>0)gaps.push(d);}if(!gaps.length)continue;const med=d3.median(gaps);const b=BANDS.find(x=>Math.abs(med-x[1])<=x[2]);if(!b||L.length<b[4])continue;const fit=gaps.filter(x=>Math.abs(x-b[1])<=b[2]*1.5).length/gaps.length;const amts=L.map(r=>+r.amount);const m=d3.median(amts);const steady=amts.filter(a=>Math.abs(a-m)<=0.25*m).length/amts.length;const last=L[L.length-1];const sub=isSub(last.category);if(fit<0.6||steady<(sub?0.5:0.6)||(!sub&&m*b[3]<1000))continue;const e=end.get(last.bank+'-'+last.account);const active=(D(e)-D(last.date))/864e5<=b[1]*1.5+b[2];out.push({payee:String(last.payee),category:last.category,freq:b[0],amt:m,last:last.date,lastAmt:+last.amount,n:L.length,year:m*b[3],active,sub,up:+last.amount>m*1.05,acct:acctName(last)});}
+out.sort((a,b)=>(b.active-a.active)||(b.sub-a.sub)||(b.year-a.year));S._recR=R;S._recA=S.acct;S._rec=out;return out;}
+function recRow(el,x,stopped){const tr=el.insertRow();const c1=tr.insertCell();const n=document.createElement('div');n.textContent=x.payee;if(x.sub&&!stopped){const p=document.createElement('span');p.className='pt-pill pt-warn';p.textContent='Still using it?';n.append(p);}const t=document.createElement('div');t.className='pt-tag';t.textContent=x.category+' · '+x.acct+(x.up&&!stopped?' · last payment up to '+fmt(x.lastAmt):'');c1.append(n,t);const c2=tr.insertCell();c2.textContent=x.freq;const c3=tr.insertCell();c3.className='pt-num';c3.textContent=fmt(x.amt);const c4=tr.insertCell();c4.className='pt-num';c4.textContent=stopped?String(x.n):fmt(x.year);const c5=tr.insertCell();c5.className='pt-num';c5.textContent=fdate(D(x.last));}
+draw('rec-summary',(el,c)=>{const A=recurring(c).filter(x=>x.active);if(!A.length){el.textContent='No repeating payments found yet. Load at least three months of statements.';return;}const subs=A.filter(x=>x.sub);let t=A.length+' repeating payment'+(A.length===1?'':'s')+' still running, about '+short(d3.sum(A,x=>x.year))+' a year.';if(subs.length)t+=' '+subs.length+' '+(subs.length===1?'is a subscription or bill':'are subscriptions or bills')+' ('+short(d3.sum(subs,x=>x.year))+' a year): check you still use '+(subs.length===1?'it':'them')+'.';el.textContent=t;});
+function tile(name,val,lines,pill){const d=document.createElement('div');d.className='pt-card';const h=document.createElement('div');h.className='pt-cap';h.textContent=name;if(pill){const p=document.createElement('span');p.className='pt-pill pt-warn';p.textContent=pill;h.append(p);}const v=document.createElement('div');v.className='pt-val';v.textContent=val;d.append(h,v);for(const l of lines){if(l)d.append(l);}return d;}
+function capLine(text,cls){const e=document.createElement('div');e.className=cls||'pt-cap';e.textContent=text;return e;}
+draw('rec-tiles',(el,c)=>{el.replaceChildren();const A=recurring(c).filter(x=>x.active);if(!A.length){el.textContent='None found.';return;}for(const x of A){el.append(tile(x.payee,fmt(x.amt),[capLine(x.freq+' · '+fmt(x.year)+' a year'),capLine('Last paid '+fdate(D(x.last))+(x.up?' · last payment up to '+fmt(x.lastAmt):''),x.up?'pt-cap pt-warn':'pt-cap'),capLine(x.category+' · '+x.acct,'pt-tag')],x.sub?'Still using it?':''));}});
+const mkey=s=>s.slice(0,7);
+const prevM=k=>{const y=+k.slice(0,4),m=+k.slice(5,7);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0');};
+function tmMonths(c){const set=new Set();for(const r of c.R)if(inAcct(r)&&isSpend(r))set.add(mkey(r.date));return [...set].sort().reverse();}
+function tmPick(c){const L=tmMonths(c);if(S.tm&&L.includes(S.tm))return S.tm;const ce=mkey(commonEnd(c.R));return L.find(k=>k<=ce)||L[0]||'';}
+function tmData(c){const k=tmPick(c),p=prevM(k);const cur=new Map(),prev=new Map();let tot=0;for(const r of c.R){if(!inAcct(r)||!isSpend(r))continue;const m=mkey(r.date);if(m!==k&&m!==p)continue;const a=sgn(r)*r.amount;const M=m===k?cur:prev;const o=M.get(r.category)||{amt:0,n:0,big:null};o.amt+=a;if(r.type==='DEBIT'){o.n++;if(!o.big||r.amount>o.big.amount)o.big=r;}M.set(r.category,o);if(m===k)tot+=a;}const hasPrev=prev.size>0;const list=[...cur].filter(d=>d[1].amt>0).sort((a,b)=>b[1].amt-a[1].amt).slice(0,S.topn||5).map(([cat,o])=>({cat,amt:o.amt,n:o.n,big:o.big,prev:hasPrev?((prev.get(cat)||{}).amt||0):null}));return {k,tot,list,hasPrev};}
+draw('tm-month',(el,c)=>{const L=tmMonths(c);el.replaceChildren(...L.map(k=>new Option(fmon(D(k+'-01')),k)));el.value=tmPick(c);el.onchange=()=>{S.tm=el.value;['tm-summary','tm-tiles'].forEach(n=>dash.draw(n));};});
+draw('tm-summary',(el,c)=>{const t=tmData(c);if(!t.list.length){el.textContent='No spending in this month.';return;}const top=d3.sum(t.list,x=>x.amt);el.textContent='In '+fmon(D(t.k+'-01'))+' you spent '+short(t.tot)+'. The top '+t.list.length+' categories took '+short(top)+' of it ('+Math.round(top/t.tot*100)+'%).';});
+draw('tm-tiles',(el,c)=>{el.replaceChildren();const t=tmData(c);if(!t.list.length){el.textContent='No spending in this month.';return;}t.list.forEach((x,i)=>{let chg=null;if(x.prev!=null){if(x.prev>0){const p=(x.amt-x.prev)/x.prev;chg=capLine((p>=0?'▲ ':'▼ ')+Math.abs(p*100).toFixed(0)+'% vs '+short(x.prev)+' the month before',p>=0?'pt-cap pt-bad':'pt-cap pt-good');}else chg=capLine('Nothing the month before');}el.append(tile((i+1)+'. '+x.cat,short(x.amt),[chg,capLine(x.n+' payment'+(x.n===1?'':'s')+(x.big?' · biggest: '+x.big.payee+' '+fmt(x.big.amount):''),'pt-tag')]));});});
+draw('rec-stopped',(el,c)=>{el.replaceChildren();const A=recurring(c).filter(x=>!x.active);if(!A.length){const tr=el.insertRow();const td=tr.insertCell();td.colSpan=5;td.textContent='None.';return;}for(const x of A)recRow(el,x,true);});
+draw('rec-stopped-n',(el,c)=>{const n=recurring(c).filter(x=>!x.active).length;el.textContent=n+' payment'+(n===1?'':'s');});
 function tip(box){const t=document.createElement('div');t.className='pt-tip';t.hidden=true;box.append(t);return {show(ev,txt){t.textContent=txt;t.hidden=false;const b=box.getBoundingClientRect();let x=ev.clientX-b.left+12,y=ev.clientY-b.top+12;if(x+t.offsetWidth>b.width)x=Math.max(0,b.width-t.offsetWidth);t.style.left=x+'px';t.style.top=y+'px';},hide(){t.hidden=true;}};}
 const color=i=>dash.colors[i%dash.colors.length];
 draw('donut',(el,c)=>{el.replaceChildren();const cats=[...c.A.cats].filter(d=>d[1]>0).sort((a,b)=>b[1]-a[1]);if(!cats.length){el.textContent='No spending in this period.';return;}let data=cats.slice(0,8);const rest=cats.slice(8).reduce((s,d)=>s+d[1],0);if(rest>0)data.push(['Everything else',rest]);const tot=d3.sum(data,d=>d[1]);const W=Math.min(el.clientWidth||300,280),R=W/2;const svg=d3.select(el).append('svg').attr('width',W).attr('height',W).attr('role','img').attr('aria-label','Spending by category').style('display','block').style('margin','0 auto');const g=svg.append('g').attr('transform','translate('+R+','+R+')');const arc=d3.arc().innerRadius(R*0.58).outerRadius(R-2);const T=tip(el);g.selectAll('path').data(d3.pie().sort(null).value(d=>d[1])(data)).join('path').attr('d',arc).style('fill',(d,i)=>color(i)).style('stroke','var(--color-panel)').style('stroke-width','1px').on('pointermove',(ev,d)=>T.show(ev,d.data[0]+': '+fmt(d.data[1])+' ('+(d.data[1]/tot*100).toFixed(1)+'%)')).on('pointerleave',()=>T.hide());g.append('text').attr('text-anchor','middle').attr('dy','0.35em').style('font-family','var(--font-anthropic-sans)').style('font-weight','var(--cds-font-weight-medium)').style('font-variant-numeric','tabular-nums').style('font-size','var(--cds-font-size-heading)').style('fill','var(--color-fg)').text(short(tot));const ul=document.createElement('ul');ul.className='pt-legend';data.forEach((d,i)=>{const li=document.createElement('li');const sw=document.createElement('span');sw.className='pt-sw';sw.style.background=color(i);const n=document.createElement('span');n.textContent=d[0];const v=document.createElement('span');v.textContent=fmt(d[1]);v.className='pt-num';const p=document.createElement('span');p.textContent=(d[1]/tot*100).toFixed(1)+'%';p.className='pt-num pt-cap';li.append(sw,n,v,p);ul.append(li);});el.append(ul);});
@@ -196,6 +242,7 @@ on('#pt-cmp','change',e=>{S.cmp=e.target.value;show('.pt-ccustom',S.cmp==='custo
 on('#pt-cfrom','change',e=>{if(dateOk(e.target)){S.cfrom=e.target.value;redraw();}});
 on('#pt-cto','change',e=>{if(dateOk(e.target)){S.cto=e.target.value;redraw();}});
 on('#pt-emi','change',e=>{S.emi=e.target.checked;redraw();});
+on('#pt-topn','change',e=>{S.topn=+e.target.value||5;['tm-summary','tm-tiles'].forEach(n=>dash.draw(n));});
 on('#pt-q','input',e=>{S.q=e.target.value;dash.draw('txn-count');dash.draw('txns');});
 on('#pt-newcancel','click',()=>{S.pending=null;show('#pt-new',false);});
 on('#pt-newsave','click',()=>{const r=S.pending;let name='',kind='spend';document.querySelectorAll('#pt-newname').forEach(i=>{name=i.value.trim();});document.querySelectorAll('#pt-newkind').forEach(s=>{kind=s.value;});if(!r||!name)return;S.pending=null;show('#pt-new',false);document.querySelectorAll('#pt-newname').forEach(i=>{i.value='';});save(r,name.slice(0,40),kind,false);});
