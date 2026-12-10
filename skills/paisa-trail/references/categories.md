@@ -4,7 +4,7 @@ Use these names so dashboards stay comparable. Users can add their own.
 
 **Money in (income):** Work income · Rent received · Interest · Dividends · Interest on loans given · Refunds & cashback · Other money received
 
-**Not counted:** Own-account transfer · Family transfers · Broker payout
+**Not counted:** Own-account transfer · Family transfers · Broker payout · Reversed payment (a failed payment and the bank's reversal, paired automatically)
 
 **Fixed:** Loan EMI · Insurance premiums · Rent paid
 

@@ -89,6 +89,32 @@ def test_pull_dashboard_changes():
         assert t2[2]["category"] == "Party food" and t2[3]["category"] == "Groceries & daily needs"
 
 
+
+
+def test_reversal_pairs_with_original():
+    from transfers import pair_reversals
+    base = {"bank": "kotak", "account": "1234", "mode": "UPI"}
+    t = [
+        dict(base, txnId="a", type="DEBIT", amount=5000.0, valueDate="2025-04-24",
+             narration="UPI/Mr Elango/548024507277/UPI", category="Other spending", kind="spend"),
+        dict(base, txnId="b", type="CREDIT", amount=5000.0, valueDate="2025-04-24",
+             narration="REV-UPI/Mr Elango/548024507277/", category="Refunds & cashback", kind="income"),
+        dict(base, txnId="c", type="DEBIT", amount=5000.0, valueDate="2025-04-24",
+             narration="UPI/Someone Else/111111111111/UPI", category="Other spending", kind="spend"),
+        dict(base, txnId="d", type="CREDIT", amount=96.38, valueDate="2025-10-27",
+             narration="PUR-REV//271025/10:21", category="Refunds & cashback", kind="income"),
+        dict(base, txnId="e", type="CREDIT", amount=868.5, valueDate="2025-10-08",
+             narration="UPI/BPCL BILLDESK/101654754826/Online Refund", category="Refunds & cashback", kind="income"),
+    ]
+    pairs = pair_reversals(t)
+    by = {x["txnId"]: x for x in t}
+    assert by["a"]["category"] == by["b"]["category"] == "Reversed payment"   # shared ref wins
+    assert by["a"]["kind"] == "not_counted" and by["a"]["pairId"] == by["b"]["pairId"]
+    assert by["c"]["category"] == "Other spending"                            # untouched
+    assert by["d"]["category"] == "Reversed payment" and len(pairs) == 2      # original not loaded
+    assert by["e"]["category"] == "Refunds & cashback"                        # a real refund stays
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

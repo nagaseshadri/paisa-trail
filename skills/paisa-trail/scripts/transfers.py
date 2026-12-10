@@ -48,3 +48,59 @@ def pair_own_transfers(txns, days=2):
             if new:  # both legs already labelled: pair silently, nothing to confirm
                 pairs.append((dr, cr))
     return pairs
+
+
+# ---------------------------------------------------------------------------
+# Failed payments that the bank reversed
+# ---------------------------------------------------------------------------
+import re
+
+# Credits that undo an earlier debit in the same account: REV-UPI/…, REV:IMPS …,
+# PUR-REV (card purchase reversed), UPI CRADJ (UPI credit adjustment), "TXN FAILED".
+REVERSAL = re.compile(r"^(REV[-:/ ]|PUR-REV|UPI[_/]CRADJ)|\bTXN FAILED\b|\bREVERSAL\b", re.I)
+_NUM = re.compile(r"\d{9,}")
+
+
+def is_reversal(t):
+    return t["type"] == "CREDIT" and bool(REVERSAL.search(t.get("narration") or ""))
+
+
+def pair_reversals(txns, days=10):
+    """Pair each reversal credit with the debit it undoes and take both out of the totals.
+
+    The debit is in the same account, for the same amount, on the same day or up to `days`
+    days before. A shared reference number (9+ digits) in the two narrations wins over the
+    nearest date. Both legs become "Reversed payment", kind "not_counted", source "pair".
+    A reversal whose debit is not loaded (before the first statement) is marked alone.
+    Only narrations of newly read rows are needed: stored debits match on amount and date.
+    Returns the list of (debit, credit or None) pairs made.
+    """
+    def nums(t):
+        return set(_NUM.findall((t.get("narration") or "") + " " + (t.get("reference") or "")))
+
+    taken = {t["txnId"] for t in txns if str(t.get("pairId", "")).startswith("rev:")}
+    debits = [t for t in txns if t["type"] == "DEBIT"]
+    out = []
+    for cr in sorted((t for t in txns if is_reversal(t)), key=_d):
+        if cr["txnId"] in taken:
+            continue
+        refs, best = nums(cr), None
+        for dr in debits:
+            if dr["txnId"] in taken or (dr["bank"], dr["account"]) != (cr["bank"], cr["account"]):
+                continue
+            if abs(dr["amount"] - cr["amount"]) > 0.005:
+                continue
+            gap = (_d(cr) - _d(dr)).days
+            if not 0 <= gap <= days:
+                continue
+            score = (0 if refs & nums(dr) else 1, gap)
+            if best is None or score < best[0]:
+                best = (score, dr)
+        dr = best[1] if best else None
+        legs = [cr] if dr is None else [dr, cr]
+        pid = "rev:" + ":".join(t["txnId"] for t in legs)
+        for t in legs:
+            t["category"], t["kind"], t["source"], t["pairId"] = "Reversed payment", "not_counted", "pair", pid
+            taken.add(t["txnId"])
+        out.append((dr, cr))
+    return out

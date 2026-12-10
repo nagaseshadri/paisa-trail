@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from parse import parse_statement  # noqa: E402
 from categorise import categorise, load_labels, unknown_payees  # noqa: E402
-from transfers import pair_own_transfers  # noqa: E402
+from transfers import pair_own_transfers, pair_reversals  # noqa: E402
 
 STORED_FIELDS = ("txnId", "type", "mode", "amount", "currentBalance", "transactionTimestamp",
                  "valueDate", "account", "bank", "payee", "payeeKey", "category", "kind",
@@ -52,6 +52,7 @@ def cmd_import(a):
     categorise(txns, load_labels(a.labels))
     new = [t for t in txns if t["txnId"] not in have]
     combined = store["transactions"] + new
+    reversed_ = pair_reversals(combined)
     pairs = pair_own_transfers(combined, days=a.days)
     store["transactions"] = [to_stored(t) for t in combined]
     save_store(a.store, store)
@@ -59,6 +60,11 @@ def cmd_import(a):
     print(f"Read {len(txns)} transactions from {Path(a.statement).name}"
           + (f" ({dates[0]} to {dates[-1]})" if dates else ""))
     print(f"Added {len(new)}, skipped {len(txns) - len(new)} already loaded.")
+    if reversed_:
+        print(f"\nFailed payments the bank reversed ({len(reversed_)}), left out of the totals:")
+        for dr, cr in reversed_:
+            print(f"  {cr['valueDate']}  ₹{cr['amount']:>12,.2f}  {cr['bank']} ••{cr['account']}  "
+                  + ((dr.get('payee') or '') if dr else '(original payment not loaded)'))
     if pairs:
         print(f"\nLikely transfers between your own accounts ({len(pairs)}):")
         for dr, cr in pairs:
