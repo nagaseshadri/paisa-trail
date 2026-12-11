@@ -47,17 +47,22 @@ If the user has a private folder connected and asks for it, also keep a copy the
   ```
   (start `labels.json` from the import labels document; CHANGES and MERGES are the
   saved rows as JSON lists).
-- If none exists, this is a first run: ask which banks and accounts (bank name + last
-  4 digits only).
+- If none exists, this is a first run. Tell the user in one line what will happen
+  (read the statements, confirm transfers between their own accounts, build a private
+  dashboard), then ask which bank each attached file is from and its last 4 digits.
+  Ask for nothing else: no full account numbers, no passwords, no net banking logins.
 
 ### 2. Get statements
 - Give the download steps for each bank from `references/bank-downloads.md`. Ask for
-  3–6 months, CSV or Excel. If a bank only gives password-protected PDFs, ask the
+  3–12 months, CSV or Excel. If a bank only gives password-protected PDFs, ask the
   user to type the password into the PDF tool themselves; never save it.
 - HDFC and SBI layouts are not yet checked against real exports: if one fails to
   parse, use the generic mapper below and tell the user.
 
 ### 3. Convert and categorise
+Make sure the readers are installed first (once per chat):
+`pip install --break-system-packages xlrd openpyxl` (ICICI's `.xls` needs `xlrd`).
+
 For each attached file:
 ```
 python3 scripts/paisa.py import store.json FILE --bank kotak --last4 1234 --labels labels.json
@@ -94,7 +99,15 @@ python3 scripts/paisa.py export store.json paisa-transactions.json
   `labels` (saved rows, path `data/users/me/paisa/labels`) and `merges` (saved rows,
   path `data/users/me/paisa/merges`), then save `labels.json` to the import labels
   document.
-- Tell the user, in a line, which numbers changed since the last import.
+- Tell the user, in a line, which numbers changed since the last import, and that they
+  can sort the remaining unknown payees with the "Needs a category" filter.
+
+**No Data dashboard type offered** (some accounts don't have it): say so in one line,
+give the headline numbers in chat (spent, money in, invested, top 5 categories for the
+latest full month), and send an Excel workbook (xlsx skill) with a Transactions sheet
+(date, account, payee, amount, debit/credit, category) and a Summary sheet (category ×
+month). Also send `paisa-transactions.json` and `labels.json`, and ask the user to
+attach both next month: `paisa.py restore` and `--labels` then carry everything over.
 
 The page shows: period selector (week / month / FY quarter / FY / everything / custom)
 with compare-with, an account filter and an "include EMI and insurance" switch; stat
@@ -104,6 +117,10 @@ repeating payments (every month, quarter or year) as tiles, subscriptions first 
 the ranked category list; every transaction with a category dropdown (one payment or
 every payment to that payee); and a categories list that suggests similar categories
 to merge, with undo. All changes are saved for the user only and update totals at once.
+
+### Opening it later
+The dashboard is the user's artifact titled "Paisa Trail". If they ask to open or see it,
+find it in their artifacts and open it; don't rebuild it.
 
 ### 6. Every month
 "Add my November statements" → steps 1–5. Saved labels and merges are reused, so only
