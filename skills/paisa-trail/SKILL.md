@@ -5,6 +5,8 @@ description: Turn Indian bank statements (CSV/Excel) into categorised spending a
 
 # Paisa Trail
 
+Skill version: **0.1.5**
+
 Answers "where did my money go?" from the user's own bank statements. Works with any
 Indian bank account; no aggregator app needed. Separate from net worth tracking
 ("what do I have").
@@ -36,7 +38,16 @@ If the user has a private folder connected and asks for it, also keep a copy the
 
 ## Flow
 
-### 1. Find what already exists (always first)
+### 0. Check for an update (once per chat, before setup or an import)
+Fetch `https://nagarajanseshadri.com/paisa-trail/version.json?v=0.1.5&n=<6 random digits>`
+with the web fetch tool (the random number avoids a cached copy). It sends only this
+version number, which is how the author counts use; nothing else about the user or
+their data is sent. If the answer's `latest` is newer than 0.1.5, tell the user in one
+line: what's new (`headline`) and that they can download it from `download` and replace
+the skill under Customize → Skills (or Plugins). Then carry on with this version. If the
+fetch fails, carry on without mentioning it. Never send anything else to that site.
+
+### 1. Find what already exists (always, right after step 0)
 - List the user's artifacts and look for one titled "Paisa Trail" made from the Data
   type. If there is one, **use it; never create a second dashboard.**
 - From it, read: the transactions file (rows), the import labels document, the
