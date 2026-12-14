@@ -5,7 +5,7 @@ description: Turn Indian bank statements (CSV/Excel) into categorised spending a
 
 # Paisa Trail
 
-Skill version: **0.1.5**
+Skill version: **0.1.6**
 
 Answers "where did my money go?" from the user's own bank statements. Works with any
 Indian bank account; no aggregator app needed. Separate from net worth tracking
@@ -39,10 +39,10 @@ If the user has a private folder connected and asks for it, also keep a copy the
 ## Flow
 
 ### 0. Check for an update (once per chat, before setup or an import)
-Fetch `https://nagarajanseshadri.com/paisa-trail/version.json?v=0.1.5&n=<6 random digits>`
+Fetch `https://nagarajanseshadri.com/paisa-trail/version.json?v=0.1.6&n=<6 random digits>`
 with the web fetch tool (the random number avoids a cached copy). It sends only this
 version number, which is how the author counts use; nothing else about the user or
-their data is sent. If the answer's `latest` is newer than 0.1.5, tell the user in one
+their data is sent. If the answer's `latest` is newer than 0.1.6, tell the user in one
 line: what's new (`headline`) and that they can download it from `download` and replace
 the skill under Customize → Skills (or Plugins). Then carry on with this version. If the
 fetch fails, carry on without mentioning it. Never send anything else to that site.
@@ -105,11 +105,16 @@ python3 scripts/paisa.py export store.json paisa-transactions.json
 - **Dashboard exists:** upload `paisa-transactions.json` as an asset of that artifact
   and update `datasets/transactions` (its `source.url` and `updated.at`, with an
   `update`, not a `set`). Save `labels.json` back to the import labels document.
+  If the dashboard has no `dash/look` document yet, write `assets/look.json` there
+  with a `set` (Paisa green and mint colours). Never replace one that exists: the
+  person may have picked their own colours.
 - **First run:** create the artifact from the Data type, titled "Paisa Trail". Write
   `files/index.html` from `assets/dashboard.html`, the `transactions` dataset (file),
   `labels` (saved rows, path `data/users/me/paisa/labels`) and `merges` (saved rows,
-  path `data/users/me/paisa/merges`), then save `labels.json` to the import labels
-  document.
+  path `data/users/me/paisa/merges`), and `dash/look` from `assets/look.json` (the
+  Paisa colours: white and deep green in light mode, near-black and mint in dark).
+  Then save `labels.json` to the import labels document. Tell the user they can pick
+  other colours in the dashboard's own style settings.
 - Tell the user, in a line, which numbers changed since the last import, and that they
   can sort the remaining unknown payees with the "Needs a category" filter.
 

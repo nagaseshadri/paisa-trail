@@ -36,11 +36,11 @@
 .pt-num{text-align:right!important;white-space:nowrap}
 .pt-click{cursor:pointer}
 .pt-sel td{background:var(--color-bg)}
-.pt-bars{display:flex;flex-direction:column;gap:2px;min-width:80px}
-.pt-bar{height:6px;border-radius:3px}
+.pt-bars{display:flex;flex-direction:column;gap:3px;min-width:120px}
+.pt-bar{height:9px;border-radius:5px}
 .pt-tag{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
 .pt-new{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);align-items:flex-end;padding:var(--cds-pad-md);border:1px dashed var(--color-border-line);border-radius:var(--cds-radius);margin:var(--cds-gap-sm) 0}
-.pt-btn{font:inherit;padding:6px 12px;border-radius:var(--cds-radius);border:1px solid var(--color-border-line);background-color:var(--color-fg);color:var(--color-bg);cursor:pointer}
+.pt-btn{font:inherit;padding:6px 14px;border-radius:999px;border:1px solid var(--color-border-line);background-color:var(--color-fg);color:var(--color-bg);cursor:pointer}
 .pt-btn2{background-color:transparent;color:var(--color-fg)}
 .pt-catsel{max-width:220px}
 .pt-cr{color:var(--color-ok)}
@@ -53,6 +53,8 @@
 .pt-brand svg{flex:none}
 .pt-h2{display:flex;align-items:center;gap:8px}
 .pt-tiles>.pt-card{border-top:3px solid var(--pt-accent,var(--color-border-line))}
+#kpis>.pt-card{border-top-color:var(--color-ok)}
+.pt-kh+.pt-val{font-size:calc(var(--cds-font-size-title) * 1.15)}
 .pt-warn{color:var(--color-warn)}
 .pt-pill{display:inline-block;font-size:var(--cds-font-size-caption);padding:1px 6px;border-radius:999px;border:1px solid currentColor;margin-left:6px;white-space:nowrap}
 .pt-more{margin-top:var(--cds-gap-md)}
@@ -138,7 +140,7 @@
 <div class='pt-scroll'><table class='pt-table' data-source='transactions labels merges'><thead><tr><th>Category</th><th>Counts as</th><th class='pt-num'>Payments</th><th class='pt-num'>Amount</th><th>Merge into</th></tr></thead><tbody data-draw='cat-list'></tbody></table></div>
 <p class='pt-bad' id='pt-merge-unsaved' hidden>That change wasn’t saved. Try again.</p>
 </section>
-<p class='pt-cap' id='feedback-link'>Paisa Trail v0.1.5 · <a href='https://nagarajanseshadri.com/paisa-trail/?v=0.1.5#feedback' target='_blank' rel='noopener'>Send feedback or ideas</a> · <a href='https://nagarajanseshadri.com/paisa-trail/' target='_blank' rel='noopener'>Check for updates</a></p>
+<p class='pt-cap' id='feedback-link'>Paisa Trail v0.1.6 · <a href='https://nagarajanseshadri.com/paisa-trail/?v=0.1.6#feedback' target='_blank' rel='noopener'>Send feedback or ideas</a> · <a href='https://nagarajanseshadri.com/paisa-trail/' target='_blank' rel='noopener'>Check for updates</a></p>
 <details class='pt-card' id='notes'><summary>How the numbers are counted</summary>
 <p class='pt-cap'>Spent is spending plus payments to people, plus EMI and insurance when the box is ticked. Money in is income only: work, rent, interest, dividends, refunds. Transfers between your own accounts, failed payments the bank reversed, family transfers, investment redemptions and FD maturities are not counted anywhere. Invested is money put into SIPs, stocks, IPOs, mutual funds, P2P, NPS and similar. Quarters follow the Indian financial year (Q1 is April to June). A period only shows what the loaded statements cover, so check the coverage line at the top.</p>
 </details>

@@ -1,0 +1,46 @@
+{
+  "system": {
+    "name": "Paisa"
+  },
+  "light": {
+    "ground": "#f4f7f5",
+    "card": "#ffffff",
+    "text": "#101418",
+    "muted": "#5b6670",
+    "border": "#e3e7eb",
+    "good": "#1f6f50",
+    "warning": "#734500",
+    "bad": "#b8461b",
+    "charts": [
+      "#1f6f50",
+      "#52b788",
+      "#2b8c8c",
+      "#a3b43c",
+      "#d99a2b",
+      "#7a5c3e",
+      "#8a8f85",
+      "#a8415b"
+    ]
+  },
+  "dark": {
+    "ground": "#0d1117",
+    "card": "#161b22",
+    "text": "#e6edf3",
+    "muted": "#9aa6b1",
+    "border": "#30363d",
+    "good": "#2ee6b0",
+    "warning": "#db9300",
+    "bad": "#f0886b",
+    "charts": [
+      "#2ee6b0",
+      "#4aa985",
+      "#49b2c2",
+      "#d8e983",
+      "#f1b454",
+      "#c49a73",
+      "#a3a79e",
+      "#e07b93"
+    ]
+  },
+  "corners": "12px"
+}

@@ -24,6 +24,7 @@ def main():
                 z.write(f, Path("paisa-trail") / f.relative_to(SKILL))
         # The dashboard page ships inside the skill, so Claude can build the dashboard offline.
         z.write(ROOT / "assets" / "dashboard.html", Path("paisa-trail") / "assets" / "dashboard.html")
+        z.write(ROOT / "assets" / "look.json", Path("paisa-trail") / "assets" / "look.json")
     print(f"Built {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
 
 
