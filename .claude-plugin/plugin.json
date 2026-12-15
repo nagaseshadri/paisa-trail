@@ -1,0 +1,11 @@
+{
+  "name": "paisa-trail",
+  "displayName": "Paisa Trail",
+  "version": "0.1.7",
+  "description": "Turn Indian bank statements (CSV or Excel) into categorised spending and income, with a private dashboard in your own Claude account.",
+  "author": { "name": "Nagarajan Seshadri", "url": "https://nagarajanseshadri.com" },
+  "homepage": "https://nagarajanseshadri.com/paisa-trail/",
+  "repository": "https://github.com/nagaseshadri/paisa-trail",
+  "license": "MIT",
+  "keywords": ["bank statement", "spending", "budget", "upi", "personal finance", "dashboard", "india"]
+}
