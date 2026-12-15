@@ -55,8 +55,7 @@ skills/paisa-trail/
   scripts/transfers.py     own-account transfer and failed-payment reversal pairing
   scripts/paisa.py         CLI: import / relabel / summary / unknowns / pull / export / restore
   scripts/rules.json       default category rules
-assets/favicon.svg         logo
-.claude-plugin/plugin.json plugin details for the Claude directory
+.claude-plugin/            plugin details and icon for the Claude directory
 tests/                     synthetic statements + tests
 build.py                   builds dist/paisa-trail.zip
 ```
